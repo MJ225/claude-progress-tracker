@@ -7,7 +7,10 @@ import { APP_CUT, changeFor, groupTitle, foundIn, isFields, kindOf, nameOf, numb
 import { fateFrom } from './fate'
 import { iconButton, show } from './draw'
 import type { Acts, IsOpen, Kit, Look } from './draw'
-import { inkOn } from './color'
+import { inkOn, mix } from './color'
+import type { Hex } from './color'
+import { iconInks } from './designs'
+import type { Design } from './designs'
 import { letter } from './glyphs'
 import { chevron, tile } from './icons'
 import type { Kind } from './skins'
@@ -78,11 +81,70 @@ function details(kit: Kit, look: Look, acts: Acts, isOpen: IsOpen, call: Call, i
 /** For those who like letters better than symbols. */
 const LETTERS: Record<Kind, string> = { run: 'T', read: 'R', change: 'E', find: 'S', web: 'W', service: 'C', rest: 'O' }
 
-type Header = { kind: Kind; name: RenderElement[]; rest: (RenderElement | null)[]; isRunning: boolean; edge: string; arrow: RenderElement; body: RenderElement[]; key: string }
+type Header = { kind: Kind; name: RenderElement[]; rest: (RenderElement | null)[]; isRunning: boolean; edge: string; arrow: RenderElement; body: RenderElement[]; key: string; isList?: true }
 
-function card(kit: Kit, look: Look, { kind, name, rest, isRunning, edge, arrow, body, key }: Header): RenderElement {
+/** A call in one of the shapes that a skin may bring. */
+function shaped(kit: Kit, look: Look, design: Design, { kind, name, rest, isRunning, edge, arrow, body, key, isList }: Header): RenderElement {
   const { Box } = kit
   const { paint, isStill, prefs } = look
+  const { ground, ink, ring } = iconInks(design, kind, edge as Hex, mix(paint.card, edge, 0.24))
+  const icon = show(kit, tile(kind, ground, ink, isRunning, isStill, prefs.hasLetters ? letter(LETTERS[kind], 22, ink) : undefined, { shape: design.icon.shape, ring }))
+  const isFramed = design.rows === 'slab' || design.rows === 'cards'
+  const line = (more: Record<string, unknown>, first?: RenderElement) => (
+    <Box width="100%" alignItems="center" gap={1} {...more}>{first ?? null}{name}{rest.filter(part => part !== null)}{arrow}</Box>
+  )
+  const inside = (more: Record<string, unknown>) => (body.length === 0 ? null : <Box flexDirection="column" width="100%" gap={isList && !isFramed ? 0 : 0.5} {...more}>{body}</Box>)
+  const frame = { width: '100%', overflow: 'hidden', padding: 0, borderStyle: design.corners, borderColor: edge === paint.error ? paint.error : paint.border, backgroundColor: paint.card } as const
+  switch (design.rows) {
+    case 'lines':
+      return (
+        <Box key={key} flexDirection="column" width="100%">
+          {line({ paddingY: 0.6 }, <Box flexShrink={0}>{icon}</Box>)}
+          {inside({ paddingLeft: 3.4, paddingBottom: isList ? 0 : 0.9 })}
+          <Box width="100%" height={0.05} backgroundColor={paint.border} />
+        </Box>
+      )
+    case 'chain': {
+      const link = (more: Record<string, unknown>) => <Box width={0.25} flexShrink={0} {...more} backgroundColor={design.thread ?? paint.border} />
+      return (
+        <Box key={key} width="100%" alignItems="stretch" gap={1}>
+          <Box flexDirection="column" alignItems="center" flexShrink={0} width={2.8}>
+            {link({ height: 0.35 })}
+            <Box flexShrink={0}>{icon}</Box>
+            {link({ flexGrow: 1, minHeight: 0.35 })}
+          </Box>
+          <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
+            {line({ paddingY: 0.7 })}
+            {inside({ paddingBottom: isList ? 0 : 0.9 })}
+          </Box>
+        </Box>
+      )
+    }
+    case 'slab':
+      return (
+        <Box key={key} {...frame} alignItems="stretch">
+          <Box width={3.8} flexShrink={0} justifyContent="center" alignItems="flex-start" paddingY={0.6} backgroundColor={edge}>{icon}</Box>
+          <Box flexDirection="column" flexGrow={1} flexShrink={1} minWidth={0}>
+            {line({ paddingX: 1.1, paddingY: 0.6 })}
+            {inside({ paddingX: 1.1, paddingBottom: 0.9 })}
+          </Box>
+        </Box>
+      )
+    case 'cards':
+      return (
+        <Box key={key} {...frame} flexDirection="column">
+          {line({ paddingX: 1.2, paddingY: 0.7 }, <Box flexShrink={0}>{icon}</Box>)}
+          {inside({ paddingX: 1.2, paddingBottom: 0.9 })}
+        </Box>
+      )
+  }
+}
+
+function card(kit: Kit, look: Look, header: Header): RenderElement {
+  const { Box } = kit
+  const { paint, isStill, prefs } = look
+  if (paint.design) return shaped(kit, look, paint.design, header)
+  const { kind, name, rest, isRunning, edge, arrow, body, key } = header
   return (
     <Box key={key} width="100%" alignItems="stretch" overflow="hidden" padding={0} borderStyle="round" borderColor={edge === paint.error ? paint.error : paint.border} backgroundColor={paint.card}>
       <Box width={0.4} flexShrink={0} backgroundColor={edge} />
@@ -177,6 +239,7 @@ export function groupCard(kit: Kit, look: Look, acts: Acts, isOpen: IsOpen, id: 
     ],
     arrow: iconButton(kit, `${id}-arrow`, isShown ? 'Hide these calls' : 'Show these calls', chevron(isShown, paint.quiet), acts.turn(id, !isShown)),
     body: !isShown || rows ? [] : calls.map(call => callCard(kit, share, acts, isOpen, call, ranOf(call.id))),
+    isList: true,
   })
   // The app's own rows may not stand inside a box of a stated width, so they go under the card.
   return rows ? <Box flexDirection="column" gap={0.5}>{head}{rows}</Box> : head

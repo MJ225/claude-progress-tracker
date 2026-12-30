@@ -1,10 +1,12 @@
-// Daybreak and Tokyo Bright, in light and in dark. MJ picked the colours.
+// Every skin that comes with the mod, and the colours a drawing takes from one.
 import type { ThemeSetArgs } from 'claude-code'
 
 import type { Tint, Mode } from '../types'
 import { inkOn, isHex, mix, readable } from './color'
 import type { Hex } from './color'
-import { themeOf } from './theme'
+import { DESIGNED } from './designs'
+import type { Design } from './designs'
+import { themeIn, themeOf } from './theme'
 import type { Look } from './theme'
 
 /** The sorts of tool call that have a colour each. */
@@ -22,9 +24,13 @@ export type Skin = {
   hasBrightTiles?: true
   /** Behind the head of a table: deep and calm, where the accent is bright. Without it, the accent made deep. */
   head?: Record<Mode, Hex>
+  /** Shapes, type and more colours of its own, all for one mode. */
+  design?: Design
+  /** For one of the person's own: the skin whose design it has. */
+  base?: string
 }
 
-export const SKINS: readonly Skin[] = [
+const FIRST: readonly Skin[] = [
   {
     id: 'daybreak',
     name: 'Daybreak',
@@ -57,6 +63,12 @@ export const SKINS: readonly Skin[] = [
     },
   },
 ]
+export const SKINS: readonly Skin[] = [...FIRST, ...DESIGNED]
+
+/** The shapes a skin has besides its colours, if any. */
+export const designOf = (skin: Skin): Design | undefined => skin.design ?? (skin.base === undefined ? undefined : DESIGNED.find(one => one.id === skin.base)?.design)
+/** The mode a skin is drawn in: its own where it has one, else the app's. */
+export const modeOf = (skin: Skin, mode: Mode): Mode => designOf(skin)?.mode ?? mode
 
 export const isOwnId = (id: unknown): id is string => typeof id === 'string' && /^own-[a-z0-9-]{1,40}$/.test(id)
 
@@ -97,13 +109,16 @@ export type Paint = Omit<Palette, 'page'> & {
   /** The head of a table, and the words on it. */
   head: Hex
   onHead: Hex
+  design?: Design
 }
 
 const fill = <V,>(of: (kind: Kind) => V) => Object.fromEntries(KINDS.map(kind => [kind, of(kind)])) as Record<Kind, V>
 
 const made = new WeakMap<Skin, Map<string, Paint>>()
 
-export function paintOf(skin: Skin, mode: Mode, tint?: Tint | null): Paint {
+export function paintOf(skin: Skin, asked: Mode, tint?: Tint | null): Paint {
+  const design = designOf(skin)
+  const mode = design?.mode ?? asked
   const paints = made.get(skin) ?? new Map<string, Paint>()
   made.set(skin, paints)
   const key = `${mode} ${tint?.role ?? ''} ${tint?.color ?? ''}`
@@ -115,13 +130,17 @@ export function paintOf(skin: Skin, mode: Mode, tint?: Tint | null): Paint {
     base[tint.role] = tint.color
     bright[tint.role] = tint.color
   }
-  const sunk = mix(base.card, base.page, mode === 'light' ? 0.6 : 0.5)
-  const stripe = mix(base.card, base.accent, mode === 'light' ? 0.05 : 0.07)
+  const sunk = design?.sunk ?? mix(base.card, base.page, mode === 'light' ? 0.6 : 0.5)
+  const stripe = design?.stripe ?? mix(base.card, base.accent, mode === 'light' ? 0.05 : 0.07)
   const added = mix(base.card, base.good, mode === 'light' ? 0.1 : 0.14)
-  const removed = mix(base.card, base.error, mode === 'light' ? 0.09 : 0.14)
-  const grounds = [base.card, sunk, stripe]
-  const onHead = mode === 'light' ? '#ffffff' : readable(base.text, [base.card], 10)
-  const head = (tint?.role === 'accent' ? undefined : skin.head?.[mode]) ?? base.accent
+  const removed = mix(base.card, design?.wrong ?? base.error, mode === 'light' ? 0.09 : 0.14)
+  // Where a skin has its own shapes, more of its words stand on the page itself.
+  const page = design ? [base.page, ...(design.page ?? []).map(stop => stop.color)] : []
+  const grounds = [base.card, sunk, stripe, ...page, ...(design ? [design.cardHead] : [])]
+  const onHead = design?.onHead ?? (mode === 'light' ? '#ffffff' : readable(base.text, [base.card], 10))
+  // A new accent, kept or being tried, gives the heads its own hue.
+  const isRecoloured = tint?.role === 'accent' || (skin.base !== undefined && base.accent !== DESIGNED.find(one => one.id === skin.base)?.light.accent)
+  const head = (isRecoloured ? undefined : design?.head ?? skin.head?.[mode]) ?? base.accent
   const kinds = fill(kind => readable(base[kind], grounds, 4.5))
   const paint: Paint = {
     ...base,
@@ -132,7 +151,7 @@ export function paintOf(skin: Skin, mode: Mode, tint?: Tint | null): Paint {
     warning: readable(base.warning, grounds, 4.5),
     quiet: readable(base.quiet, [...grounds, base.page, added, removed], 4.5),
     // Cards hold most words. Sentences also stand on the page, and lines of a change on a wash of green or red.
-    text: readable(readable(base.text, [base.card, sunk], 10), [base.page, added, removed], 7),
+    text: readable(readable(base.text, [base.card, sunk, ...page], 10), [base.page, added, removed], 7),
     tile: fill(kind => bright[kind]),
     sunk,
     stripe,
@@ -142,33 +161,52 @@ export function paintOf(skin: Skin, mode: Mode, tint?: Tint | null): Paint {
     onAccent: inkOn(readable(base.accent, grounds, 4.5)),
     head: readable(head, [onHead], 7),
     onHead,
+    ...(design ? { design } : {}),
   }
   paints.set(key, paint)
   return paint
 }
 
-/** The app's own colours for one skin: both halves, so the app picks the one that fits its light or dark setting. */
+/**
+ * The app's own colours for one skin: both halves, so the app picks the one that fits its light or dark setting. A skin
+ * made for one mode gives that half alone.
+ */
 export function appColors(skin: Skin, tint?: Tint | null) {
+  const design = designOf(skin)
   const half = (mode: Mode, push: number): Look => {
     const { page, card, border, text, quiet, accent, error, good, warning, find } = paintOf(skin, mode, tint)
     const firm = (color: Hex) => mix(color, mode === 'light' ? '#000000' : '#ffffff', push)
     return {
       mode, page, card, border, text, quiet: firm(quiet),
       jobs: { accent: firm(accent), danger: firm(error), success: firm(good), warning: firm(warning), pro: firm(find) },
-      mine: mix(card, accent, mode === 'light' ? 0.09 : 0.14),
+      mine: design?.mine.backgroundColor ?? mix(card, accent, mode === 'light' ? 0.09 : 0.14),
+      ...(design ? { onMine: design.mine.color, ...(design.mode === 'light' ? { paleDanger: design.wrong } : {}) } : {}),
     }
   }
   // The app leaves out a whole theme with one colour too faint, so each try is a little firmer than the last.
   for (let step = 0; ; step += 1) {
     const push = step / 25
-    const { theme, faint } = themeOf(skin.id, skin.name, half('light', push), half('dark', push))
+    const { theme, faint } = design ? themeIn(skin.id, skin.name, half(design.mode, push), design.mode === 'light' ? design.head : design.side) : themeOf(skin.id, skin.name, half('light', push), half('dark', push))
     if (push >= 0.4 || faint.length === 0) return { theme, faint, push }
   }
 }
 
 /** What `$.theme.set` takes for these choices, or null when the app keeps its own look. */
 export function appTheme(choice: { skin: string; hasColors: boolean; hasMono: boolean; tint: Tint | null }): ThemeSetArgs | null {
-  const colors = choice.hasColors ? { colors: appColors(skinOf(choice.skin), choice.tint).theme } : {}
+  const skin = skinOf(choice.skin)
+  const design = designOf(skin)
+  const colors = choice.hasColors ? { colors: appColors(skin, choice.tint).theme } : {}
+  if (design) {
+    const { text, heading } = design.type
+    // Its cards are for this mode, so the app's words in them must be too, even where the window is left alone.
+    if (!choice.hasColors) return { overrideColorScheme: design.mode }
+    return {
+      ...colors,
+      overrideColorScheme: design.mode,
+      ...(design.page ? { backdrop: { gradient: { stops: design.page.map(stop => ({ ...stop })) } } } : {}),
+      style: { Text: text, Heading: heading, UserMessage: design.mine },
+    } as ThemeSetArgs
+  }
   const style = choice.hasMono ? { style: { Text: { fontFamily: ['mono'] as const }, ToolUse: { fontFamily: ['mono'] as const } } } : {}
   return choice.hasColors || choice.hasMono ? { ...colors, ...style } : null
 }

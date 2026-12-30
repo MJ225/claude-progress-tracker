@@ -2,6 +2,8 @@
 import type { RenderElement } from 'claude-code'
 
 import type { Kit, Look } from './draw'
+import { show } from './draw'
+import { bead } from './icons'
 import { isPlain, withFullLinks } from './marks'
 import { spansOf } from './reply'
 
@@ -11,7 +13,7 @@ const COLOR = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi
 export const coloursIn = (text: string) =>
   [...new Set(text.match(COLOR) ?? [])].filter(code => !/^#\d{3}$/.test(code)).slice(0, 4)
 
-export const codeColor = ({ paint, prefs }: Look) => (prefs.code === 'red' ? paint.error : prefs.code === 'skin' ? paint.accent : undefined)
+export const codeColor = ({ paint, prefs }: Look) => (prefs.code === 'red' ? paint.error : prefs.code === 'skin' ? paint.design?.code ?? paint.accent : undefined)
 
 export function inked(kit: Kit, look: Look, text: string, isOnFill = false): (string | RenderElement)[] {
   const { Link, Text } = kit
@@ -51,8 +53,13 @@ function numbered(lines: Line[]): Line[] {
   })
 }
 
-/** Words cut at empty lines: the passages with code to colour that are plain sentences or a plain list, and the rest. */
-export function passagesOf(text: string): Passage[] {
+/**
+ * Words cut at empty lines: the passages with code to colour that are plain sentences or a plain list, and the rest.
+ * With `hasBeads` a plain list of points is one of them without any code, since its points are to be coloured.
+ */
+export function passagesOf(text: string, hasBeads = false): Passage[] {
+  // A point that has only just begun would hand the list to the app until its first word is there.
+  if (hasBeads) text = text.replace(/\n\s*[-*+]\s*$/, '')
   // Inside a fence an empty line ends nothing, and numbered points may go on after one.
   if (/^\s*(```|~~~)/m.test(text)) return [{ kind: 'app', text }]
   const found: Passage[] = []
@@ -60,12 +67,13 @@ export function passagesOf(text: string): Passage[] {
     const last = found.at(-1)
     const lines = block.split('\n')
     const items = lines.map(line => ITEM.exec(line))
-    const isOwn = hasPlainCode(block) && isPlain(block) && !BLOCK.test(block) && !/ {2}$|\\$/m.test(block)
+    const isPoints = hasBeads && /^\s*[-*+]\s/.test(block) && ![...block.matchAll(CODE)].some(code => OPENS.test(code[2]!.trim())) && !/\]\(/.test(block)
+    const isOwn = (hasPlainCode(block) || isPoints) && isPlain(block) && !BLOCK.test(block) && !/ {2}$|\\$/m.test(block)
     const isList = isOwn && items.every(item => item !== null) && !/^\s*[-*+]\s+\[[ xX]\]/m.test(block)
     const isText = isOwn && items.every(item => item === null) && !/^\s/.test(block)
     // A list that goes on over an empty line is one list.
     const isLoose = (last?.kind === 'app' && /(^|\n)\s*([-*+]|\d+[.)])\s[^\n]*$/.test(last.text)) && (items[0] !== null || /^\s/.test(block))
-    if (isList && !isLoose) found.push({ kind: 'list', lines: numbered(items.map(item => ({ deep: Math.min(5, Math.floor(item![1]!.length / 2)), mark: item![2]!, text: item![3]! }))) })
+    if (isList && !isLoose) found.push({ kind: 'list', lines: numbered(items.map(item => ({ deep: Math.min(5, Math.floor((hasBeads ? item![1]!.replace(/\t/g, '  ') : item![1]!).length / 2)), mark: item![2]!, text: item![3]! }))) })
     else if (isText && !isLoose) found.push({ kind: 'text', text: lines.join(' ') })
     else if (last?.kind === 'app') last.text += `\n\n${block}`
     else found.push({ kind: 'app', text: block })
@@ -81,11 +89,12 @@ export function passage(kit: Kit, look: Look, one: Passage): RenderElement {
   if (one.kind === 'app') return <Markdown text={withFullLinks(one.text, look.root)} />
   const words = (text: string) => <Text color={look.paint.text} mono={look.isMono}>{inked(kit, look, text)}</Text>
   if (one.kind === 'text') return words(one.text)
+  const series = look.paint.design?.series
   return (
     <Box flexDirection="column" gap={0.4}>
-      {one.lines.map(({ deep, mark, text }) => (
+      {one.lines.map(({ deep, mark, text }, at) => (
         <Box gap={0.8} paddingLeft={1 + deep * 2}>
-          <Box flexShrink={0} minWidth={1.4} justifyContent="flex-end"><Text color={look.paint.quiet} mono={look.isMono}>{mark}</Text></Box>
+          <Box flexShrink={0} minWidth={1.4} justifyContent="flex-end"{...(series && mark === '•' ? { paddingTop: 0.5 } : {})}>{series && mark === '•' ? show(kit, bead(series[at % series.length]!)) : <Text color={look.paint.quiet} mono={look.isMono}>{mark}</Text>}</Box>
           <Box flexGrow={1} flexShrink={1} minWidth={0}>{words(text)}</Box>
         </Box>
       ))}

@@ -76,6 +76,7 @@ export function drawRadar(pen: Pen, { lines }: Script): Drawn {
   const foot = y + radius + ends
   const key = curves.length > 1 ? legend(pen, curves.map(curve => curve.name), width, foot) : { body: '', height: 0 }
   return {
+    names: curves.map(({ name }, at) => ({ name, color: pen.color(at) })),
     body: web + shapes + labels + key.body, width, height: foot + key.height, count: curves.length > 1 ? plural(curves.length, 'series', 'series') : plural(axes.length, 'measure'),
     say: curves.map((curve, at) => `${curve.name}: ${axes.map((axis, place) => `${axis.name} ${plainNumber(values[at]![place]!)}`).join(', ')}`).join('. '),
   }

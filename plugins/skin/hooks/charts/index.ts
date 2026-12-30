@@ -11,7 +11,7 @@ import { drawKanban } from './kanban'
 import { drawMindmap } from './mindmap'
 import { drawPacket } from './packet'
 import { frame, seriesOf, toldApart } from './pen'
-import type { Drawn, Pen } from './pen'
+import type { Drawn, Named, Pen } from './pen'
 import { drawPie } from './pie'
 import { drawPlot } from './plot'
 import { drawQuadrant } from './quadrant'
@@ -22,7 +22,7 @@ import type { Script } from './source'
 import { drawTimeline } from './timeline'
 import { drawTreemap } from './treemap'
 
-export type Picture = { type: string; title?: string; count: string; say: string; source: string; width: number; height: number }
+export type Picture = { type: string; title?: string; count: string; say: string; names?: Named[]; source: string; width: number; height: number }
 
 type Draw = (pen: Pen, script: Script) => Drawn
 /** Each kind of chart: the name on its card, what draws it, and the words it may begin with. */
@@ -74,7 +74,7 @@ export function pictureOf(source: string, paint: Paint, room: number, isMoving =
     if (scale < SMALLEST - 0.001 || drawn.height * scale > TALLEST) return null
     const picture = frame(drawn, isMoving, scale)
     if (picture.source.length > LONGEST) return null
-    return { ...picture, type: kind.name, count: drawn.count, say: drawn.say, ...(script.title ? { title: script.title } : {}) }
+    return { ...picture, type: kind.name, count: drawn.count, say: drawn.say, ...(drawn.names ? { names: drawn.names } : {}), ...(script.title ? { title: script.title } : {}) }
   } catch {
     // Whatever was wrong with it, its source is still there to read.
     return null

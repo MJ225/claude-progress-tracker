@@ -23,8 +23,8 @@ import type { Call } from './rows'
 import { SAMPLE_IDS, samplePage } from './sample'
 import { allSkins, appTheme, findSkin, keepOwn, SKINS, skinOf } from './skins'
 import type { Skin } from './skins'
-import { hasReading, levelColor, strip } from './strip'
-import { freshAt, highest, nextUsage } from './usage'
+import { hasReading, highestColor, strip } from './strip'
+import { freshAt, nextUsage } from './usage'
 
 const PANEL = 'look'
 const SAMPLE = 'look-sample'
@@ -254,10 +254,16 @@ async function paint($: EngineInterface) {
       return
     }
     const { style, ...plain } = theme
-    await $.theme.set(theme).catch(async error => {
-      if (style === undefined || Object.keys(plain).length === 0) throw error
-      await $.theme.set(plain)
-    })
+    const { backdrop, overrideColorScheme, ...colors } = plain
+    // An app that doesn't know one of these refuses all of them, so each try leaves out more.
+    const tries = [theme, plain, colors].filter((one, at, all) => Object.keys(one).length > 0 && (at === 0 || Object.keys(one).length < Object.keys(all[at - 1]!).length))
+    for (const [at, one] of tries.entries()) {
+      const isTaken = await $.theme.set(one).then(() => true, error => {
+        if (at === tries.length - 1) throw error
+        return false
+      })
+      if (isTaken) break
+    }
   } catch (error) {
     $.ui.log(`the app kept its own look: ${String(error)}`, { to: 'debug' })
   }
@@ -757,7 +763,7 @@ export const register: Register = on => {
     const { Box, Client } = $.ui.resolve(e)
     return (
       <Box position="absolute" anchor="above" right={0}>
-        <Client key="strip-back" module="./float.tsx" props={{ color: levelColor(look, highest(usage)), ground: look.paint.card }} />
+        <Client key="strip-back" module="./float.tsx" props={{ color: highestColor(look, usage), ground: look.paint.card }} />
       </Box>
     )
   }).catch(($, e, next) => next(e))

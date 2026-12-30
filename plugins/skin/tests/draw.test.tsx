@@ -510,14 +510,14 @@ describe('settings', () => {
     await ask('on')
     // Off and back on keeps the skin that was chosen.
     expect((await drawn($, run({ stdout: 'x', stderr: '' }))).props.backgroundColor).toBe(paintOf(SKINS[1]!, 'light').card)
-    expect(await ask('Midnight')).toBe('There is no skin called "midnight". There is Daybreak and Tokyo Bright.'.replace('midnight', 'Midnight'))
+    expect(await ask('Midnight')).toBe('There is no skin called "midnight". There is Daybreak, Tokyo Bright, Sea Chart, High Tide, Greenhouse, Kingfisher and Lanternfish.'.replace('midnight', 'Midnight'))
   })
 
-  test('the panel: two skins, each in its own colours, and every setting is kept', async ($, on) => {
+  test('the panel: all skins on one page, each in its own colours, and every setting is kept', async ($, on) => {
     const app = world(on)
     await begin($, app)
     const ui = await $.ui.mount(pane())
-    expect((await ui.findAll({ type: 'Button' })).map(one => one.props.label)).toContain('Use Tokyo Bright')
+    expect((await ui.findAll({ type: 'Button' })).map(one => one.props.label)).toEqual(expect.arrayContaining(SKINS.slice(1).map(({ name }) => `Use ${name}`)))
     await ui.press({ key: 'use-tokyo-bright' })
     expect((app.store.get('prefs') as { skin: string }).skin).toBe('tokyo-bright')
     for (const [group, keys] of [['app', ['hasColors', 'hasMono', 'isCalm']], ['usage', ['hasStrip', 'startsHidden', 'hasTimeLeft', 'hasCompact']], ['replies', ['hasCopy', 'foldsCode']], ['tools', ['foldsCalls', 'opensGroups']]] as const) {

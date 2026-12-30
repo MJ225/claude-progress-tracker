@@ -60,3 +60,88 @@ export function tableText(table: TablePart): string {
   }
   return rows.map(row => row.map(pad).join('  ').trimEnd()).join('\n')
 }
+
+/** A name as two places may write it. */
+export const nameKey = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase()
+
+const AMOUNT = /^[~≈]?\s*([$€£₹¥]?)\s*(\d{1,3}(?:[, ]\d{3})+|\d+)(\.\d+)?\s*([a-zA-Zµ%×]{0,3})$/
+const SIZES: Record<string, number> = { k: 1e3, K: 1e3, M: 1e6, B: 1e9, bn: 1e9 }
+/** Numbers that say which one, not how much. */
+const NAMES_ONE = /^(#|no\.?|nr\.?|id|rank|place|step|line|year|month|week|day|date|version|v|port|code|zip|age)$|(^|\s)(#|id|rank|position|code|number|year|version)$/i
+
+/** What the cells of a column amount to, or null where they are not all amounts of one kind. An empty cell is undefined. */
+export function amountsOf(table: TablePart, at: number): (number | undefined)[] | null {
+  if (NAMES_ONE.test(wordsOf(table.head[at] ?? '').trim())) return null
+  const units = new Set<string>()
+  const amounts: (number | undefined)[] = []
+  const decimals = new Set<number>()
+  for (const row of table.rows) {
+    const cell = wordsOf(row[at] ?? '').trim()
+    if (EMPTY.test(cell)) {
+      amounts.push(undefined)
+      continue
+    }
+    const [, money = '', whole = '', rest = '', end = ''] = AMOUNT.exec(cell) ?? []
+    if (whole === '') return null
+    decimals.add(rest.length)
+    const size = SIZES[end]
+    units.add(money + (size === undefined ? end : ''))
+    amounts.push(Number(whole.replace(/[, ]/g, '') + rest) * (size ?? 1))
+  }
+  // Three digits after a dot in some cells only: that dot may well stand for thousands.
+  if (decimals.has(4) && decimals.size > 1) return null
+  const known = amounts.filter(amount => amount !== undefined)
+  const isYears = known.every(amount => Number.isInteger(amount) && amount >= 1900 && amount <= 2100)
+  return units.size === 1 && !isYears && new Set(known).size > 1 ? amounts : null
+}
+
+/** Things of which more is worse, or where nobody can say. */
+const UNSURE = /\b(costs?|prices?|spend(ing)?|spent|time|latency|churn|refund(s|ed)?|return(s|ed)?|debt|loss(es)?|bounces?|size|weight|age|wait(ing)?|delays?|duration|load(ing)?|memory|cp[acimv]|cac|expenses?|fees?|tax(es)?|complaints?|tickets?|drop-?offs?|uninstalls?|cancel(s|led|lations?)?|unsubscribe[sd]?|abandon(ed|ment)?|attrition|rank|position|risks?|incidents?|downtime)\b/i
+/** With one of these a word for bad news may mean the opposite, or a name. */
+const TURNED = /\b(free|fixed|closed|resolved|solved|avoided|prevented|caught|found|codes?|ids?|numbers?|names?)\b/i
+
+/** Whether a number is good news or bad, where that is plain to see. `about` is what its row is about. */
+export function moodOf(title: string, column: Column, cell: string, about = ''): 'good' | 'wrong' | undefined {
+  const words = wordsOf(cell).trim()
+  const names = [title, about].map(wordsOf)
+  if (!isNumber(cell)) return undefined
+  if (names.some(name => TURNED.test(name))) return undefined
+  if (column.wantsZero) return isGoodZero(column, cell) || /^[−-]/.test(words) ? 'good' : 'wrong'
+  if (names.some(name => UNSURE.test(name) || BAD_NEWS.test(name))) return undefined
+  return /^\+\s*[$€£₹¥]?\s*0*[.,]?0*[1-9]/.test(words) ? 'good' : /^[−-]\s*[$€£₹¥]?\s*0*[.,]?0*[1-9]/.test(words) ? 'wrong' : undefined
+}
+
+/** Letters a bar beside a number needs at the least. */
+const BAR = 4
+/** With more cells than this a table goes without bars, dots and tints, which would be a lot to draw. */
+const MOST_CELLS = 400
+
+export type Extras = {
+  /** The column with a bar in each cell, how long each is in percent, and the letters its numbers take. */
+  bar?: { at: number; shares: (number | undefined)[]; letters: number }
+  /** For the first two columns of amounts, how far each cell is from the least to the most. */
+  heat: ReadonlyMap<number, { place: 0 | 1; depth: (number | undefined)[] }>
+}
+
+export function extrasOf(table: TablePart, columns: readonly Column[], room: number, hasHeat: boolean): Extras {
+  const heat = new Map<number, { place: 0 | 1; depth: (number | undefined)[] }>()
+  if (table.rows.length * columns.length > MOST_CELLS) return { heat }
+  const found = columns.flatMap((column, at) => {
+    const amounts = at === 0 || column.align !== 'right' ? null : amountsOf(table, at)
+    return amounts ? [{ at, amounts }] : []
+  })
+  if (hasHeat) found.slice(0, 2).forEach(({ at, amounts }, place) => {
+    const known = amounts.filter(amount => amount !== undefined)
+    const [least, most] = [Math.min(...known), Math.max(...known)]
+    heat.set(at, { place: place as 0 | 1, depth: amounts.map(amount => (amount === undefined ? undefined : (amount - least) / (most - least))) })
+  })
+  const isTightTable = isTight(columns, room)
+  for (const { at, amounts } of found) {
+    if (isTightTable || heat.has(at) || columns[at]!.wantsZero || UNSURE.test(wordsOf(table.head[at]!))) continue
+    const letters = Math.max(...table.rows.map(row => wordsOf(row[at] ?? '').trim().length))
+    if ((columns[at]!.width / 100) * room - SIDES - letters * 1.15 - 2 < BAR) continue
+    const most = Math.max(...amounts.map(amount => amount ?? 0))
+    return { heat, bar: { at, letters, shares: amounts.map(amount => (amount === undefined ? undefined : Math.max(amount > 0 ? 2 : 0, Math.round((amount / most) * 100)))) } }
+  }
+  return { heat }
+}

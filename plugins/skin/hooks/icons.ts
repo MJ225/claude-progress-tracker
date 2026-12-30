@@ -33,16 +33,25 @@ const GLYPHS: Record<Kind, string> = {
   rest: '<circle cx="3" cy="10.6" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="11" cy="3.4" r="1.3"/>',
 }
 
+/** The grounds a glyph may stand on besides the square: a leaf, round at two corners and sharp at the others, or a disc. */
+const GROUNDS = {
+  leaf: '<path d="M11 .5h7.5a3 3 0 0 1 3 3V11A10.5 10.5 0 0 1 11 21.5H3.5a3 3 0 0 1-3-3V11A10.5 10.5 0 0 1 11 .5Z"',
+  disc: '<circle cx="11" cy="11" r="10.5"',
+  none: '',
+}
+export type Ground = { shape: keyof typeof GROUNDS; ring: string }
+
 /** What a card of a tool begins with: its glyph on a coloured square, or on a disc with a turning arc until the call has ended. */
-export function tile(kind: Kind, ground: string, ink: string, isRunning: boolean, isStill: boolean, letter?: string): Picture {
+export function tile(kind: Kind, ground: string, ink: string, isRunning: boolean, isStill: boolean, letter?: string, own?: Ground): Picture {
   const glyph = (scale: number) => letter ? `<g transform="translate(11 11) scale(${scale}) translate(-11 -11)">${letter}</g>` :
     `<g transform="translate(11 11) scale(${scale}) translate(-7 -7)" ${line(ink)}>${GLYPHS[kind]}</g>`
+  if (!isRunning && own) return picture(22, 22, `${GROUNDS[own.shape] === '' ? '' : `${GROUNDS[own.shape]} fill="${ground}"/>`}${glyph(1)}`)
   if (!isRunning) return picture(22, 22, `<rect x="0.5" y="0.5" width="21" height="21" rx="6" fill="${ground}"/>${glyph(1)}`)
   const style = moving('.t{animation:t .3s ease-out both}.r{animation:r 1.1s linear infinite;transform-origin:11px 11px}@keyframes t{from{opacity:0}}@keyframes r{to{transform:rotate(360deg)}}', isStill)
   return picture(22, 22,
     `${style}<g class="t"><circle cx="11" cy="11" r="7.8" fill="${ground}"/>${glyph(0.78)}` +
-    `<circle cx="11" cy="11" r="9.9" ${line(ground, 1.6)} opacity="0.25"/>` +
-    `<path class="r" d="M11 1.1a9.9 9.9 0 0 1 9.9 9.9" ${line(ground, 1.8)}/></g>`)
+    `<circle cx="11" cy="11" r="9.9" ${line(own?.ring ?? ground, 1.6)} opacity="0.25"/>` +
+    `<path class="r" d="M11 1.1a9.9 9.9 0 0 1 9.9 9.9" ${line(own?.ring ?? ground, 1.8)}/></g>`)
 }
 
 export type Busy = 'thinking' | 'running' | 'writing' | 'waiting'
@@ -97,3 +106,6 @@ export const dots = (colors: readonly string[]): Picture =>
   picture(colors.length * 16 - 4, 12, colors.map((color, at) => `<circle cx="${at * 16 + 6}" cy="6" r="5.5" fill="${color}"/>`).join(''))
 
 export const tick = (color: string): Picture => picture(14, 14, `<path d="M2.8 7.6l2.9 2.9 5.6-6.6" ${line(color, 2)}/>`)
+
+/** A single dot, with room around it. `size` is how wide the picture is. */
+export const bead = (color: string, size = 10): Picture => picture(size, size, `<circle cx="${size / 2}" cy="${size / 2}" r="${size * 0.4}" fill="${color}"/>`)

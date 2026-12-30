@@ -45,6 +45,7 @@ export function world(on: On, given: Record<string, unknown> = {}) {
     themes: [] as Record<string, unknown>[],
     cleared: 0,
     refusesStyle: false,
+    refusesBackdrop: false,
     copied: [] as string[],
     toasts: [] as string[],
     /** Values kept with the chat itself. */
@@ -120,6 +121,7 @@ export function world(on: On, given: Record<string, unknown> = {}) {
   })
   on('theme.set', (_, e) => {
     if (seen.refusesStyle && 'style' in e) throw new Error('style: not known here')
+    if (seen.refusesBackdrop && 'backdrop' in e) throw new Error('backdrop: not known here')
     seen.themes.push(e as never)
     return { value: { isDrawn: true, requestId: 'theme' } } as never
   })

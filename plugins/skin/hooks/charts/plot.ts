@@ -1,6 +1,6 @@
 // XY charts: bars and lines on one scale, upright or lying, each value written where there is room for it.
 import type { Hex } from '../color'
-import { inkOn } from '../color'
+import { inkOn, mix } from '../color'
 import { axisNumbers, box, dot, inkFor, marks, n, outline, part, passes, path, plainNumber, plural, shortNumbers, stack, wash, wide, words, wrap } from './pen'
 import type { Drawn, Pen } from './pen'
 import { plain, split } from './source'
@@ -16,6 +16,10 @@ type Spot = { x: number; y: number; width: number; height: number }
 const MOST_LINES = 6
 const MOST_BARS = 5
 const THINNEST = 5
+/** More bars than this in a colour each would be a jumble. */
+const MOST_HUES = 8
+/** How much of a line's colour lies under it. */
+const SOFT = 0.13
 
 const NUMBER = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?'
 const RANGE = new RegExp(`^(.*?)\\s*(?<![\\d.])(${NUMBER})\\s*-->\\s*(${NUMBER})$`)
@@ -116,6 +120,9 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
   const values = all.map(point => point.value)
   const count = table.names?.length ?? Math.max(...series.map(one => one.points.length))
   const colorOf = (one: Series) => pen.color(series.indexOf(one))
+  // In a skin with colours for the parts of a chart, a few named bars have one each.
+  const isMany = paint.design !== undefined && series.length === 1 && bars.length === 1 && table.names !== null && count <= MOST_HUES
+  const hueOf = (one: Series, at: number) => (isMany ? pen.color(at) : colorOf(one))
 
   // The scale. Bars start from nothing unless the chart says otherwise; lines alone may start nearer to their values.
   let [least, most] = [Math.min(...values), Math.max(...values)]
@@ -239,7 +246,10 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
   const ceiling = isLying ? top - 2 : upTitle.length * LINE + (upTitle.length > 0 ? 2 : 0)
   const peak = Math.max(...values)
   const isLone = series.length === 1 && count > 2
-  const grounds = isSoft ? bars.map(fillOf) : []
+  // Under a few lines alone lies a soft fill, and the words by them must read on it too.
+  const isFilled = paint.design !== undefined && bars.length === 0 && lines.length <= 3 && !isLying
+  const softOf = (one: Series) => mix(paint.card, colorOf(one), SOFT)
+  const grounds = isFilled ? lines.map(softOf) : isSoft ? bars.map(fillOf) : []
   const settle = (write: (value: number) => string) => {
     const labels: Label[] = []
     let [missing, lost] = [0, 0]
@@ -296,7 +306,7 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
     for (const wanted of blocks.length === 0 ? [] : ways) {
       labels.splice(0, labels.length, ...before)
       let [out, strays] = [0, 0]
-      for (const { one, point, middle, from, to, area } of blocks) {
+      for (const { one, point, at, middle, from, to, area } of blocks) {
         const way = point.value < 0 || (point.value === 0 && high <= 0) ? -1 : 1
         const text = write(point.value)
         const spots: Record<'past' | 'near' | 'foot' | 'turnedPast' | 'turnedFoot', Try> = isLying
@@ -309,7 +319,7 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
               turnedPast: { x: middle, y: to - way * 5, side: way > 0 ? 'start' : 'end', isTurned: true }, turnedFoot: { x: middle, y: from - way * 15, side: way > 0 ? 'start' : 'end', isTurned: true, isInside: true },
             }
         const isStrong = isLone && point.value === peak
-        const color = isSoft ? paint.text : colorOf(one)
+        const color = isSoft ? paint.text : hueOf(one, at)
         if (point.tag !== '' && put(isLying ? [`${point.tag} ${text}`] : [point.tag, text], color, isStrong, [isLying ? spots.past : { x: middle, y: to - way * 16, side: 'middle' }], area)) continue
         if (put([text], color, isStrong, [spots[wanted]], area)) continue
         strays += 1
@@ -344,7 +354,14 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
     if (d !== '' && Math.abs(at - base) > 0.5) grid += path(d, faint)
     grid += isLying ? words(at, bottom + 12, text, { size: NOTE, color: paint.quiet, at: 'middle' }) : words(left - 8, at, text, { size: NOTE, color: paint.quiet, at: 'end' })
   }
-  let body = grid
+  // The highest first, so that each lower one covers it: laid over each other the colours would turn to mud.
+  const heightOf = ({ points }: (typeof tracks)[number]) => points.reduce((sum, { spot }) => sum + spot[1], 0) / points.length
+  let under = ''
+  if (isFilled) for (const { one, points } of tracks.filter(({ points }) => points.length > 1).sort((a, b) => heightOf(a) - heightOf(b))) {
+    const [first, last] = [points[0]!.spot, points.at(-1)!.spot]
+    under += part(1, 2, path(`M${n(first[0])} ${n(base)}${points.map(({ spot }) => `L${n(spot[0])} ${n(spot[1])}`).join('')}L${n(last[0])} ${n(base)}Z`, `fill="${softOf(one)}"`), 'rise')
+  }
+  let body = under + grid
 
   if (!isLying) upTitle.forEach((text, at) => (body += words(0, LINE / 2 + at * LINE, text, { size: NOTE, color: paint.quiet, bold: true })))
   else acrossTitle.forEach((text, at) => (body += words(0, LINE / 2 + at * LINE, text, { size: NOTE, color: paint.quiet, bold: true })))
@@ -361,7 +378,7 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
     isTurned ? words(x, y, text[0]!, { size: NOTE, color: ink, bold: isBold, at: 'middle', more: ` transform="rotate(-90 ${n(x)} ${n(y)})"` }) : stack(x, y, text, { size: NOTE, color: ink, bold: isBold, at: 'middle' })
   for (const block of blocks) {
     const { area, one, size, at } = block
-    if (size > 0) body += part(at, count, box(area.x - area.width / 2, area.y - area.height / 2, area.width, area.height, Math.min(3, size / 2), `fill="${fillOf(one)}"`) + cutOf(block), isLying ? 'out' : comingOf(block.point.value))
+    if (size > 0) body += part(at, count, box(area.x - area.width / 2, area.y - area.height / 2, area.width, area.height, Math.min(3, size / 2), `fill="${isMany ? hueOf(one, at) : fillOf(one)}"`) + cutOf(block), isLying ? 'out' : comingOf(block.point.value))
     // A bar of no length still leaves a mark, so that its place isn't taken for empty.
     else body += part(at, count, isLying ? box(area.x - 1, area.y - area.height / 2, 2, area.height, 1, `fill="${colorOf(one)}"`) : box(area.x - area.width / 2, area.y - 1, area.width, 2, 1, `fill="${colorOf(one)}"`))
   }
@@ -369,10 +386,12 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
   body += path(isLying ? `M${n(base)} ${n(top)}V${n(top + wideAlong)}` : `M${n(left)} ${n(base)}H${n(left + wideAlong)}`, strong)
   tracks.forEach(({ one, points }, at) => {
     const color = colorOf(one)
+    // A line that is alone has its points in a second colour.
+    const pointColor = isFilled && tracks.length === 1 ? pen.color(1) : color
     // One that runs exactly over another is dashed, so that both are seen.
     const isTwin = tracks.slice(0, at).some(other => other.points.length === points.length && other.points.every((point, by) => point.point.value === points[by]!.point.value))
     const d = points.map(({ spot: [x, y] }, by) => `${by === 0 ? 'M' : 'L'}${n(x)} ${n(y)}`).join('')
-    const dots = hasDots || points.length === 1 ? points.map(({ spot: [x, y] }) => dot(x, y, 3.4, `fill="${color}" stroke="${paint.card}" stroke-width="1.4"`)).join('') : ''
+    const dots = hasDots || points.length === 1 ? points.map(({ spot: [x, y] }) => dot(x, y, 3.4, `fill="${pointColor}" stroke="${paint.card}" stroke-width="1.4"`)).join('') : ''
     body += part(at + 1, tracks.length + 1, (points.length > 1 ? path(d, isTwin ? `fill="none" stroke="${color}" stroke-width="2.4" stroke-dasharray="7 7"` : outline(color, 2.4)) : '') + dots, 'trace')
   })
   body += part(1, 1, best.labels.map(label => (label.thread ? path(`M${n(label.x)} ${n(label.thread.y - label.thread.height / 2 + 1)}v${n(label.thread.height - 1)}`, `stroke="${label.ink}" stroke-width="1" fill="none"`) : '') + wordsOf(label)).join(''))
@@ -433,6 +452,7 @@ function drawn(pen: Pen, table: Table, isLying: boolean): Drawn {
   const said = (one: Series) => (one.name !== '' ? one.name : `${one.isBar ? 'Bars' : 'Line'}${series.filter(other => other.isBar === one.isBar).length > 1 ? ` ${series.filter(other => other.isBar === one.isBar).indexOf(one) + 1}` : ''}`)
   return {
     body, width: wholeWidth, height, count: plural(all.length, 'value'),
+    ...(isMany ? { names: table.names!.map((name, at) => ({ name, color: pen.color(at) })) } : legendOf.length > 0 ? { names: legendOf.map(one => ({ name: one.name, color: colorOf(one) })) } : {}),
     say: [
       // Lying down, the names stand up the side.
       ...[['Up the side', table.isLying ? across : up], ['Along', table.isLying ? up : across]].flatMap(([side, title]) => (title === '' ? [] : [`${side}: ${title}`])),

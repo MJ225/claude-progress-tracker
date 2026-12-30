@@ -64,6 +64,23 @@ export function piecesOf(output: string): Piece[] | null {
 export function commandCard(kit: Kit, look: Look, acts: Acts, id: string, command: string, pieces: readonly Piece[], columns: number | undefined): RenderElement {
   const { Box, Markdown, Text } = kit
   const { paint, isMono } = look
+  /** Solid tiles, their colours in turn. */
+  const solid = (figures: readonly Figure[], tiles: readonly { fill: string; ink: string }[]) => {
+    let count = -1
+    return (
+      <Box width="100%" flexWrap="wrap" gap={1} paddingX={1.1} paddingY={1}>{figures.map(({ name: under, value }) => {
+        if (value === '') return <Box width="100%" paddingY={0.2}>{word(kit, look, under, paint.accent, true)}</Box>
+        count += 1
+        const { fill, ink } = tiles[count % tiles.length]!
+        return (
+          <Box flexDirection="column" flexGrow={1} minWidth={14} {...(value.length > LONG ? { width: '100%' } : {})} padding={0} paddingX={1.3} paddingY={0.9} borderStyle="round" borderColor={fill} backgroundColor={fill}>
+            <Text color={ink} mono={isMono} weight="bold" size={value.length > 14 ? 'body' : 'title'} tabular>{isPlain(value) ? inked(kit, look, value, true) : value}</Text>
+            {word(kit, look, under, ink)}
+          </Box>
+        )
+      })}</Box>
+    )
+  }
   let isNamed = false
   return (
     <Box key={id} flexDirection="column" width="100%" gap={1}>
@@ -77,7 +94,7 @@ export function commandCard(kit: Kit, look: Look, acts: Acts, id: string, comman
           id: `${id}:${at}`,
           title: [word(kit, look, name, paint.accent, true)],
           // Tiles, the value large and its name small beneath, as many beside each other as there is room for.
-          body: [<Box width="100%" flexWrap="wrap" paddingX={0.6} paddingY={0.5}>{piece.figures.map(({ name: under, value }) => (value === ''
+          body: [paint.design ? solid(piece.figures, paint.design.tiles) : <Box width="100%" flexWrap="wrap" paddingX={0.6} paddingY={0.5}>{piece.figures.map(({ name: under, value }) => (value === ''
             ? <Box width="100%" paddingX={0.6} paddingY={0.4}>{word(kit, look, under, paint.accent, true)}</Box>
             : (
               <Box flexDirection="column" minWidth={11} {...(value.length > LONG ? { width: '100%' } : {})} paddingX={0.6} paddingY={0.4}>

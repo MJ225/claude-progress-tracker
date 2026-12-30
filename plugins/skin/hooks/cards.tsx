@@ -15,8 +15,9 @@ import { inked } from './inked'
 import { withFullLinks } from './marks'
 import { formulaOf } from './maths/draw'
 import type { Formula } from './maths/draw'
+import { wordsOf } from './reply'
 import type { Part } from './reply'
-import { columnsOf } from './table'
+import { columnsOf, nameKey } from './table'
 import type { Paint } from './skins'
 
 /** One letter's width in the app, and what a card's sides take. */
@@ -48,13 +49,29 @@ function drawnOf(part: Part, look: Look, room: number, isMoving: boolean): Drawn
 
 const roomIn = (columns: number, isHalf: boolean) => Math.floor((isHalf ? (columns - 1.5) / 2 : columns) * LETTER - SIDES)
 
-export type Shown = { part: Part; id: string; drawn: Drawn | null; isHalf: boolean }
+/** `hues`: the colours of a chart beside a table, by the names both have. */
+export type Shown = { part: Part; id: string; drawn: Drawn | null; isHalf: boolean; hues?: ReadonlyMap<string, Hex> }
 
 /** Whether a table still reads in half the width. */
 const isNarrow = (part: Part, columns: number) => {
   if (part.kind !== 'table') return false
   const widths = columnsOf(part)
   return widths.length <= 4 && widths.reduce((sum, column) => sum + column.least + 3, 0) <= columns / 2 - 2 && Math.max(...part.rows.flat().map(cell => cell.length), 0) <= 40
+}
+
+/** Tells each table that stands next to a chart which colours its names have there. */
+function giveHues(all: Shown[]) {
+  for (const [at, one] of all.entries()) {
+    if (one.part.kind !== 'table') continue
+    const { rows } = one.part
+    for (const drawn of [all[at - 1]?.drawn, all[at + 1]?.drawn]) {
+      const names = drawn && 'chart' in drawn ? drawn.chart.names : undefined
+      if (!names || one.hues) continue
+      const hues = new Map(names.map(({ name, color }) => [nameKey(name), color]))
+      const found = rows.filter(row => hues.has(nameKey(wordsOf(row[0] ?? '')))).length
+      if (found >= 2 && found * 2 >= rows.length) one.hues = hues
+    }
+  }
 }
 
 /** The parts in rows: charts and tables that stand together go two and two where there is room for both. */
@@ -84,6 +101,7 @@ export function rowsOf(parts: readonly Part[], ids: readonly string[], look: Loo
     const drawn = drawnOf(parts[at]!, look, roomIn(columns, false), isMoving(ids[at]!, false))
     rows.push([{ part: parts[at]!, id: ids[at]!, drawn: fits(drawn) ? drawn : null, isHalf: false }])
   }
+  if (look.paint.design) giveHues(rows.flat())
   return rows
 }
 
@@ -115,10 +133,13 @@ export const alertColor = ({ paint, mode }: Look, tone: Alert): Hex =>
 
 export function alertCard(kit: Kit, look: Look, id: string, { tone, title, text }: AlertPart): RenderElement {
   const { Box, Markdown, Text } = kit
-  const color = alertColor(look, tone)
+  const { design } = look.paint
+  // A warning stands on a colour of its own where the skin has one.
+  const own = tone === 'warning' ? design?.warning : undefined
+  const color = own ? readable(alertColor(look, tone), [own.ground], 4.5) : alertColor(look, tone)
   const name = tone[0]!.toUpperCase() + tone.slice(1)
   return (
-    <Box key={id} flexDirection="column" width="100%" gap={0.6} paddingX={1.3} paddingY={0.9} borderStyle="round" borderColor={color} backgroundColor={look.paint.card}>
+    <Box key={id} flexDirection="column" width="100%" gap={0.6} paddingX={1.3} paddingY={0.9} borderStyle={design?.corners ?? 'round'} borderColor={own?.border ?? color} backgroundColor={own?.ground ?? look.paint.card}>
       <Box alignItems="center" gap={0.8}>
         {show(kit, alertSign(tone, color, look.prefs.hasLetters), title === undefined ? '' : name)}
         <Text color={color} weight="bold" mono={look.isMono}>{title === undefined ? name : inked(kit, look, title, true)}</Text>
@@ -153,14 +174,14 @@ export function tasksCard(kit: Kit, look: Look, acts: Acts, id: string, { tasks,
 }
 
 /** Any part but plain words. A chart or formula that can't be drawn well is shown as what it was written from. */
-export function partCard(kit: Kit, look: Look, acts: Acts, isOpen: IsOpen, { part, id, drawn, isHalf }: Shown, columns: number | undefined): RenderElement | null {
+export function partCard(kit: Kit, look: Look, acts: Acts, isOpen: IsOpen, { part, id, drawn, isHalf, hues }: Shown, columns: number | undefined): RenderElement | null {
   switch (part.kind) {
     case 'chart':
     case 'maths':
       if (drawn) return pictureCard(kit, look, acts, id, part.source, drawn)
       return replyCode(kit, look, acts, isOpen, id, { kind: 'code', language: part.kind === 'chart' ? 'mermaid' : 'math', source: part.source })
     case 'table':
-      return tableCard(kit, look, acts, id, part, isHalf ? Math.floor((columns ?? USUAL_COLUMNS) / 2) : columns)
+      return tableCard(kit, look, acts, id, part, isHalf ? Math.floor((columns ?? USUAL_COLUMNS) / 2) : columns, hues)
     case 'code': {
       const change = part.language === 'diff' ? changeIn(part.source) : null
       if (change) return changeCard(kit, look, acts, isOpen, id, change, part.source)

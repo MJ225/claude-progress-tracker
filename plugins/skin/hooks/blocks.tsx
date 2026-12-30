@@ -14,21 +14,31 @@ import { coloursIn, inked } from './inked'
 import { addedIn } from './diff'
 import { hasFileLink, withFullLinks } from './marks'
 import type { CodePart, TablePart } from './reply'
-import { columnsOf, isGoodZero, isTight, tableText } from './table'
+import { columnsOf, extrasOf, isGoodZero, isTight, moodOf, nameKey, tableText } from './table'
 import type { Column } from './table'
+import { mix, readable } from './color'
+import type { Hex } from './color'
+import type { Design } from './designs'
+import { bead } from './icons'
+import { wordsOf } from './reply'
 
 type Frame = { id: string; title: (RenderElement | null)[]; body: RenderElement[]; copies: Copy[]; edge?: string }
 
 const many = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
 
+/** A number for a card that stays the same: its place in the reply where the id ends in one. */
+const placeIn = (id: string) => Number(/:(\d+)$/.exec(id)?.[1] ?? [...id].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)!) % 997, 0))
+
 /** A card with a title bar, and its copy icons underneath. */
 export function framed(kit: Kit, look: Look, acts: Acts, { id, title, body, copies, edge }: Frame): RenderElement {
   const { Box } = kit
   const { paint } = look
+  const { design } = paint
   return (
     <Box key={id} flexDirection="column" width="100%">
-      <Box flexDirection="column" width="100%" overflow="hidden" padding={0} borderStyle="round" borderColor={edge ?? paint.border} backgroundColor={paint.card}>
-        <Box width="100%" alignItems="center" gap={1} paddingX={1.1} paddingY={0.5} backgroundColor={paint.sunk}>{title.filter(part => part !== null)}</Box>
+      <Box flexDirection="column" width="100%" overflow="hidden" padding={0} borderStyle={design?.corners ?? 'round'} borderColor={edge ?? paint.border} backgroundColor={paint.card}>
+        {design?.hasTopLine ? <Box width="100%" height={0.2} backgroundColor={edge ?? design.series[placeIn(id) % design.series.length]!} /> : null}
+        <Box width="100%" alignItems="center" gap={1} paddingX={1.1} paddingY={0.5} backgroundColor={design?.cardHead ?? paint.sunk}>{title.filter(part => part !== null)}</Box>
         {body}
       </Box>
       {copyRow(kit, look, acts, id, copies)}
@@ -271,22 +281,76 @@ function cell(kit: Kit, look: Look, column: Column, text: string, isHead: boolea
   )
 }
 
+const sideOf = ({ align }: Column) => (align === 'right' ? 'flex-end' : align === 'center' ? 'center' : 'flex-start')
+
+/** A table in one of the shapes that a skin may bring, with all that its numbers have to show. */
+function shapedTable(kit: Kit, look: Look, design: Design, table: TablePart, columns: readonly Column[], tight: boolean, room: number, hues?: ReadonlyMap<string, Hex>): RenderElement {
+  const { Box, Text } = kit
+  const { paint } = look
+  const { heat, bar } = extrasOf(table, columns, room, design.table === 'heat')
+  const isRuled = design.table === 'ruled'
+  // Colours of the skin only: the deepest tint still lets the words on it read at 10 to 1.
+  const tint = (place: 0 | 1, depth: number) => mix(paint.card, design.series[place === 0 ? 0 : 2]!, 0.05 + 0.2 * depth)
+  const pads = { paddingX: tight ? 0.7 : 1.5, paddingY: tight ? 0.5 : 0.9 }
+  const own = (column: Column, text: string, line: number, at: number): RenderElement => {
+    // The first column says what a row is about.
+    const mood = at === 0 ? undefined : moodOf(table.head[at]!, column, text, table.rows[line]![0])
+    const [hue, warm] = [at === 0 ? hues?.get(nameKey(wordsOf(text))) : undefined, heat.get(at)]
+    const depth = warm?.depth[line]
+    const share = bar?.at === at ? bar.shares[line] : undefined
+    const hasMark = mood !== undefined || depth !== undefined || bar?.at === at || (at === 0 && hues !== undefined)
+    if (!hasMark || hasFileLink(text)) return cell(kit, look, column, text, false, tight)
+    const color = mood === undefined ? paint.text : mood === 'good' ? paint.good : paint.error
+    const pill = mood !== undefined && design.table === 'pills' ? mix(paint.card, color, 0.2) : undefined
+    const ground = depth === undefined ? undefined : tint(warm!.place, depth)
+    const spans = inked(kit, look, text)
+    const words = (
+      <Text color={mood === undefined ? color : readable(color, [pill ?? ground ?? paint.card], 4.5)} mono={look.isMono} {...(tight ? { size: 'footnote' as const } : {})} {...(column.align === 'right' ? { tabular: true } : {})}
+        {...(mood === undefined ? {} : { weight: 'semibold' as const })}>
+        {spans.length === 0 ? ' ' : spans}
+      </Text>
+    )
+    return (
+      <Box width={`${column.width}%`} flexShrink={1} minWidth={0} alignItems="center" justifyContent={sideOf(column)} gap={0.8} {...pads} {...(ground === undefined ? {} : { backgroundColor: ground })}>
+        {at === 0 && hues ? <Box flexShrink={0} width={1.4}>{hue === undefined ? null : show(kit, bead(hue, 12))}</Box> : null}
+        {bar?.at === at ? <Box flexGrow={1} flexShrink={1} minWidth={0}>{share === undefined || share === 0 ? null : <Box width={`${share}%`} height={0.35} backgroundColor={design.series[0]!} />}</Box> : null}
+        {bar?.at === at ? <Box flexShrink={0} width={bar.letters * 1.15 + 1.4} justifyContent="flex-end">{words}</Box>
+          : pill === undefined ? words : <Box flexShrink={0} padding={0} paddingX={0.7} borderStyle="round" borderColor={pill} backgroundColor={pill}>{words}</Box>}
+      </Box>
+    )
+  }
+  const headLook = isRuled ? { ...look, paint: { ...paint, onHead: paint.head } } : look
+  const hairline = <Box width="100%" height={0.05} backgroundColor={paint.border} />
+  return (
+    <Box flexDirection="column" width="100%" overflow="hidden" padding={0} {...(isRuled ? {} : { borderStyle: design.corners, borderColor: paint.border, backgroundColor: paint.card })}>
+      <Box width="100%" alignItems="center" {...(isRuled ? {} : { backgroundColor: paint.head })}>{columns.map((column, at) => cell(kit, headLook, column, table.head[at]!, true, tight))}</Box>
+      {design.rule ? <Box width="100%" height={design.rule.high / 20} backgroundColor={design.rule.color} /> : null}
+      {table.rows.flatMap((row, line) => [
+        <Box width="100%" alignItems={heat.size > 0 ? 'stretch' : 'center'} {...(isRuled ? {} : { backgroundColor: line % 2 === 1 ? paint.stripe : paint.card })}>
+          {columns.map((column, at) => own(column, row[at]!, line, at))}
+        </Box>,
+        ...(isRuled || (design.table === 'heat' && line < table.rows.length - 1) ? [hairline] : []),
+      ])}
+    </Box>
+  )
+}
+
 /** With more rows than this a table is in the app's own type, which is lighter to draw. */
 const MOST_ROWS = 200
 
 /** A table as a card. The header is the frame's own first row, edge to edge, with nothing between the two. */
-export function tableCard(kit: Kit, look: Look, acts: Acts, id: string, table: TablePart, room?: number): RenderElement {
+export function tableCard(kit: Kit, look: Look, acts: Acts, id: string, table: TablePart, room?: number, hues?: ReadonlyMap<string, Hex>): RenderElement {
   const { Box, Markdown } = kit
   const { paint, prefs } = look
   const columns = columnsOf(table)
   const tight = isTight(columns, room)
   const isApps = prefs.tables === 'select' || table.rows.length > MOST_ROWS || table.head.some(hasFileLink)
-  const frame = { flexDirection: 'column', width: '100%', overflow: 'hidden', padding: 0, borderStyle: 'round', borderColor: paint.border, backgroundColor: paint.card } as const
+  const frame = { flexDirection: 'column', width: '100%', overflow: 'hidden', padding: 0, borderStyle: paint.design?.corners ?? 'round', borderColor: paint.border, backgroundColor: paint.card } as const
   return (
     <Box key={id} flexDirection="column" width="100%">
       {isApps ? (
         <Box {...frame} paddingX={1.1} paddingY={0.5}><Markdown text={withFullLinks(table.source, look.root)} /></Box>
-      ) : (
+      ) : paint.design ? shapedTable(kit, look, paint.design, table, columns, tight, room ?? 78, hues) : (
         <Box {...frame}>
           <Box width="100%" alignItems="center" backgroundColor={paint.head}>{columns.map((column, at) => cell(kit, look, column, table.head[at]!, true, tight))}</Box>
           {table.rows.map((row, line) => (

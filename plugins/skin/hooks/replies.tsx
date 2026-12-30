@@ -71,13 +71,13 @@ const placeOf = (isHalf: boolean, columns: number | undefined) => `${isHalf ? 'h
 export type Cut = { text: string; parts: Part[] | null }
 
 /** What of a text is drawn here. `parts` is null where the app draws it whole, with `text` in place of the text given. */
-export function cutOf(given: string, { prefs }: Look, isWhole = false): Cut {
+export function cutOf(given: string, { prefs, paint }: Look, isWhole = false): Cut {
   const text = prefs.hasMaths ? plainInWords(given) : given
   if (hasNamedLink(text)) return { text, parts: null }
   const parts = partsOf(text, { isWhole, tables: prefs.tables !== 'plain', extras: { charts: prefs.hasCharts, maths: prefs.hasMaths, alerts: prefs.hasAlerts, tasks: prefs.hasAlerts } }, given)
   if (parts) return { text, parts }
   // For the colour of a little code no link to a file is put at risk.
-  const hasOwnWords = !hasFileLink(text) && prefs.code !== 'app' && !needsApp(text) && passagesOf(text).some(one => one.kind !== 'app')
+  const hasOwnWords = !hasFileLink(text) && prefs.code !== 'app' && !needsApp(text) && passagesOf(text, !!paint.design).some(one => one.kind !== 'app')
   return { text, parts: hasOwnWords ? [{ kind: 'words', text }] : null }
 }
 
@@ -130,7 +130,7 @@ export async function drawnParts($: EngineInterface, kit: Kit, look: Look, acts:
       () => [plain(`${written[at]}\n\n${written[at + 1]}`)],
     ]
     const { part, id } = first!
-    if (part.kind === 'words') return [...(look.prefs.code === 'app' ? [] : [() => passagesOf(part.text).map(one => passage(kit, look, one))]), () => [plain(part.text)]]
+    if (part.kind === 'words') return [...(look.prefs.code === 'app' ? [] : [() => passagesOf(part.text, !!look.paint.design).map(one => passage(kit, look, one))]), () => [plain(part.text)]]
     return [
       () => [partCard(kit, look, acts, isOpen, first!, columns)!],
       ...(part.kind === 'table' ? [() => [tableCard(kit, light, acts, id, part, columns)]] : []),

@@ -6,7 +6,7 @@ Mods for Claude Code, made by MJ. Each one lives in its own folder and has its o
 | --- | --- |
 | [Progress tracker](plugins/progress-tracker) | A progress bar above the message box and a side panel: steps, helpers, time left and cost |
 | [Next Action](plugins/mj-next) | Suggests the next steps to ask your AI: a short list above the message box, ready to click, edit and send |
-| [Skin](plugins/skin) | Two skins for the Claude desktop app on a Mac, tidy cards for what Claude does and writes, and charts and formulas drawn as pictures |
+| [Skin](plugins/skin) | Seven skins for the Claude desktop app on a Mac, tidy cards for what Claude does and writes, and charts and formulas drawn as pictures |
 
 **Progress tracker**
 
@@ -34,9 +34,15 @@ The suggestions come from your chat, so they change with every reply. Each list 
 
 **Skin**
 
-Dresses the Code tab of the Claude desktop app in a skin, Daybreak or Tokyo Bright, each light and dark. When Claude writes a chart, you see the drawing:
+Dresses the Code tab of the Claude desktop app in one of seven skins. Daybreak and Tokyo Bright each come in light and dark. The other five are made for one of the two and have shapes and letters of their own: Sea Chart, Greenhouse and Kingfisher are light, High Tide and Lanternfish are dark.
 
-![Charts in both skins: a pie and a journey in Daybreak, light, and bars with a line and a pie in Tokyo Bright, dark](images/skin-charts.png)
+![The same made-up chat in Sea Chart, Greenhouse, Kingfisher, High Tide and Lanternfish: tool calls, tables, charts, a list, notes and the usage line](images/skin-five-skins.png)
+
+*The cards, tables and charts are the mod's own drawings. The message bubble, the page colour and the fonts are imitated, so this isn't a screenshot. The content is made up.*
+
+When Claude writes a chart, you see the drawing:
+
+![Charts in the first two skins: a pie and a journey in Daybreak, light, and bars with a line and a pie in Tokyo Bright, dark](images/skin-charts.png)
 
 *The charts are drawn by the mod's own code and set on a plain page. This isn't a screenshot, and the content is made up.*
 
@@ -90,6 +96,7 @@ claude plugin marketplace remove mj-progress-tracker
 ## What changed
 
 **Skin**
+- **0.4.0:** five more skins: Sea Chart, High Tide, Greenhouse, Kingfisher and Lanternfish. Daybreak and Tokyo Bright are as they were.
 - **0.3.7:** the command is now `/skin` instead of `/look`. The top row of a table is a deep, calm blue, and pies of very large numbers are drawn.
 - **0.3.5:** renamed from MJ Look to Skin. If you installed it under the old name, run `claude plugin marketplace update mj-mods`, then the install step above. Settings you changed in it may start afresh.
 - **0.3.4:** first public version.

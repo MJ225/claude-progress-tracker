@@ -161,5 +161,5 @@ export function drawPie(pen: Pen, script: Script): Drawn {
   rows += path(`M${n(left)} ${n(foot)}H${n(left + list)}`, outline(paint.quiet, 1)) + words(left, foot + 15, 'Total', { color: paint.text, bold: true }) + words(left + list, foot + 15, total, { color: paint.text, bold: true, at: 'end' })
 
   const told = slices.map((slice, at) => `${slice.name} ${grouped(slice.written)}, ${parts[at]!}${isChosen(slice) ? ', highlighted' : ''}`).join('; ')
-  return { body: disc + onTop + rows, width, height, count: plural(slices.length, 'slice'), say: `Total ${total}. ${told}.` }
+  return { body: disc + onTop + rows, width, height, count: plural(slices.length, 'slice'), say: `Total ${total}. ${told}.`, names: slices.map(({ name }, at) => ({ name, color: pen.color(at) })) }
 }

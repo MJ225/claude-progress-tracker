@@ -4,7 +4,9 @@ import type { Hex } from '../color'
 import type { Paint } from '../skins'
 
 /** What a chart gives back: its shapes and size. Null when it can't be drawn well. */
-export type Drawn = { body: string; width: number; height: number; count: string; say: string } | null
+export type Drawn = { body: string; width: number; height: number; count: string; say: string; names?: Named[] } | null
+/** Something in a chart that has a colour of its own. */
+export type Named = { name: string; color: Hex }
 
 export type Pen = {
   paint: Paint
@@ -148,22 +150,24 @@ export function frame({ body, width, height }: { body: string; width: number; he
 
 /** Colours for the parts of a chart: the accent, then always the one least like all before it, the skin's own first. */
 export function seriesOf(paint: Paint): (at: number) => Hex {
-  const row: Hex[] = [paint.accent]
+  // A skin may name the first few, which then come in that order.
+  const first = paint.design?.series ?? [paint.accent]
+  const row: Hex[] = [...first]
   const pick = (left: Hex[], most: number) => {
     while (left.length > 0 && row.length < most) {
       const nearest = left.map(color => Math.min(...row.map(used => apart(color, used))))
       row.push(...left.splice(nearest.indexOf(Math.max(...nearest)), 1))
     }
   }
-  const own = [paint.change, paint.service, paint.find, paint.read, paint.run, paint.error, paint.good, paint.web, paint.rest]
+  const own = [paint.change, paint.service, paint.find, paint.read, paint.run, ...(paint.design ? [] : [paint.error]), paint.good, paint.web, paint.rest]
   // Two of a skin's kinds may look much the same; only those that can be told apart count.
-  pick(own.filter((color, at) => ![paint.accent, ...own.slice(0, at)].some(used => apart(color, used) < 13)), 10)
+  pick(own.filter((color, at) => ![...first, ...own.slice(0, at)].some(used => apart(color, used) < 13)), 10)
   let hasShades = false
   return at => {
     // Working these out takes a while, and few charts have so many parts.
     if (at >= row.length && !hasShades) {
       hasShades = true
-      const shades = [paint.accent, ...own].flatMap(color => [330, 480, 620, 760].map(strength => readable(shade(color, strength), [paint.card], 3)))
+      const shades = [...first, ...own].flatMap(color => [330, 480, 620, 760].map(strength => readable(shade(color, strength), [paint.card], 3)))
       pick(shades.filter((color, place) => shades.indexOf(color) === place && !row.includes(color)), 40)
     }
     return row[at % row.length]!
@@ -171,7 +175,7 @@ export function seriesOf(paint: Paint): (at: number) => Hex {
 }
 
 /** A colour as a wash behind words. */
-export const wash = (paint: Paint, color: string, amount = 0.13) => mix(paint.card, color, amount)
+export const wash = (paint: Paint, color: string, amount = 0.13) => mix(paint.card, paint.design && color === paint.error ? paint.design.wrong : color, amount)
 
 /** `color`, made to read as words on `ground`. */
 export const inkFor = (color: Hex, ...grounds: Hex[]) => readable(color, grounds, 4.5)

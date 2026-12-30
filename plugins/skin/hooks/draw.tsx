@@ -4,7 +4,7 @@ import type { ButtonProps, Elements, RenderElement } from 'claude-code'
 import type { Mode, Prefs } from '../types'
 import { sheets } from './icons'
 import type { Picture } from './icons'
-import { paintOf, skinOf } from './skins'
+import { designOf, modeOf, paintOf, skinOf } from './skins'
 import type { Paint } from './skins'
 
 export type Kit = Elements['desktop']
@@ -26,10 +26,11 @@ export type Look = {
 
 export const lookOf = (prefs: Prefs, room: { mode: Mode; isStill: boolean }, root = ''): Look => ({
   paint: paintOf(skinOf(prefs.skin), room.mode, prefs.tint),
-  mode: room.mode,
+  mode: modeOf(skinOf(prefs.skin), room.mode),
   prefs,
   isStill: room.isStill || prefs.isCalm,
-  isMono: prefs.hasMono,
+  // A skin with type of its own keeps it.
+  isMono: prefs.hasMono && !designOf(skinOf(prefs.skin)),
   root,
 })
 

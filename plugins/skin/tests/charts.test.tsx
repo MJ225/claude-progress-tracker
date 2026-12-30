@@ -5,7 +5,7 @@ import type { Engine } from 'claude-code/testing'
 import { pictureOf } from '../hooks/charts'
 import { CHART_NOTE, isTold } from '../hooks/note'
 import { DEFAULTS } from '../hooks/prefs'
-import { paintOf, SKINS } from '../hooks/skins'
+import { designOf, paintOf, SKINS } from '../hooks/skins'
 import { chart, CHARTS } from './samples'
 import { begin, message, partsOf, wordsOf, world } from './world'
 import type { Part } from './world'
@@ -31,7 +31,7 @@ const TITLES: Record<string, string> = {
 describe('every type', () => {
   for (const [name, source] of Object.entries(CHARTS))
     for (const skin of SKINS)
-      for (const mode of ['light', 'dark'] as const)
+      for (const mode of designOf(skin) ? [designOf(skin)!.mode] : (['light', 'dark'] as const))
         test(`${name} in ${skin.name} ${mode}: a picture with a size, a count and its values in words`, () => {
           for (const room of [640, 420]) {
             const made = pictureOf(source, paintOf(skin, mode), room)

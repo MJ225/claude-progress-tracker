@@ -66,8 +66,8 @@ export type Group = { id: string; name: string; settings: readonly Setting[] }
 export const GROUPS: readonly Group[] = [
   {
     id: 'app', name: 'Window', settings: [
-      { key: 'hasColors', name: 'Skin the whole window', about: 'Off, only the cards and the usage strip have the skin.' },
-      { key: 'hasMono', name: 'Even-width letters', about: 'Chats and tool rows in the kind of type that code is set in.' },
+      { key: 'hasColors', name: 'Skin the whole window', about: 'Off, only the cards and the usage strip have the skin. One for light or dark alone still sets that.' },
+      { key: 'hasMono', name: 'Even-width letters', about: 'Chats and tool rows set like code. A skin with letters of its own keeps those.' },
       { key: 'isCalm', name: 'Keep still', about: 'No movement, and even a failed tool call waits for you to open it.' },
       { key: 'here', name: 'Only in this folder', about: 'The skin you pick is for this folder. Your other chats keep the usual one.' },
     ],

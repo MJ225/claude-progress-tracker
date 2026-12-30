@@ -1,7 +1,7 @@
 {
   "name": "skin",
-  "version": "0.3.7",
-  "description": "Dresses the Claude desktop app in Daybreak, Tokyo Bright or a skin of your own, and draws charts and formulas.",
+  "version": "0.4.0",
+  "description": "Dresses the Claude desktop app in one of seven skins or one of your own, and draws charts and formulas.",
   "author": { "name": "MJ" },
   "license": "MIT",
   "types": "./types/index.d.ts"

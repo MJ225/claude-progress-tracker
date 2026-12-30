@@ -2,7 +2,7 @@
 import type { Mode, Tint } from '../types'
 import { contrast, isHex, mix } from './color'
 import type { Hex } from './color'
-import { appColors, isOwnId, paintOf, SKINS } from './skins'
+import { appColors, designOf, isOwnId, paintOf, SKINS } from './skins'
 import type { Palette, Skin } from './skins'
 
 const ROLES = Object.keys(SKINS[0]!.light) as (keyof Palette)[]
@@ -25,7 +25,8 @@ export function asSkin(value: unknown): Skin | undefined {
   const [name, light, dark] = [cleanName(value.name), paletteOf(value.light), paletteOf(value.dark)]
   if (name === '' || !light || !dark) return undefined
   const head = isFields(value.head) && isHex(value.head.light) && isHex(value.head.dark) ? { head: { light: value.head.light, dark: value.head.dark } } : {}
-  return { id: value.id, name, light, dark, ...(value.hasBrightTiles === true ? { hasBrightTiles: true as const } : {}), ...head }
+  const base = SKINS.find(skin => skin.design && skin.id === value.base)?.id
+  return { id: value.id, name, light, dark, ...(base === undefined ? {} : { base }), ...(value.hasBrightTiles === true ? { hasBrightTiles: true as const } : {}), ...head }
 }
 
 export const asSkins = (value: unknown): Skin[] => (Array.isArray(value) ? value.map(asSkin).filter(skin => skin !== undefined).slice(0, MOST) : [])
@@ -54,8 +55,8 @@ export function takenIn(skins: readonly Skin[], skin: Skin): Skin[] | null {
 /** A skin with its one changed colour built in. A new accent gives the heads of tables its own hue. */
 export function tinted(skin: Skin, tint: Tint, id: string, name: string): Skin {
   const color = tint.color as Hex
-  const { head, ...rest } = skin
-  return { ...rest, ...(head && tint.role !== 'accent' ? { head } : {}), id, name, light: { ...skin.light, [tint.role]: color }, dark: { ...skin.dark, [tint.role]: color } }
+  const { head, design, ...rest } = skin
+  return { ...rest, ...(design ? { base: skin.id } : {}), ...(head && tint.role !== 'accent' ? { head } : {}), id, name, light: { ...skin.light, [tint.role]: color }, dark: { ...skin.dark, [tint.role]: color } }
 }
 
 export const SKIN_TOOL = {
@@ -83,7 +84,8 @@ export const SKIN_TOOL = {
 
 /** What in a skin can't be read, even with its words made as strong as they go. The app drops a whole theme, silently, for one faint colour. */
 export function faults(skin: Skin): string[] {
-  const dim = (['light', 'dark'] as const).filter(mode => {
+  const only = designOf(skin)?.mode
+  const dim = (['light', 'dark'] as const).filter(mode => only === undefined || only === mode).filter(mode => {
     const { text, card, page } = paintOf(skin, mode)
     return contrast(text, card) < 9.9 || contrast(text, page) < 6.9
   })

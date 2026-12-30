@@ -62,7 +62,7 @@ export function samplePage(kit: Kit, look: Look, acts: Acts, isOpen: IsOpen, now
       {name('A reply')}
       {rowsOf(all, ids, look, columns, () => false).flatMap(row => row.length === 2
         ? [<Box width="100%" gap={1.5} alignItems="flex-start">{row.map(one => <Box width="50%" flexShrink={1} minWidth={0}>{partCard(kit, look, acts, isOpen, one, columns)}</Box>)}</Box>]
-        : row[0]!.part.kind === 'words' ? passagesOf(row[0]!.part.text).map(one => passage(kit, look, one)) : [partCard(kit, look, acts, isOpen, row[0]!, columns)!])}
+        : row[0]!.part.kind === 'words' ? passagesOf(row[0]!.part.text, !!look.paint.design).map(one => passage(kit, look, one)) : [partCard(kit, look, acts, isOpen, row[0]!, columns)!])}
       {name("A command's answer")}
       {commandCard(kit, look, acts, 'sample-stats', 'stats', piecesOf(FIGURES)!, columns)}
       {name('Usage')}

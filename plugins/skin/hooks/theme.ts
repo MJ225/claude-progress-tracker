@@ -16,8 +16,11 @@ export type Look = {
   text: Hex
   quiet: Hex
   jobs: Record<Job, Hex>
-  /** Behind a message of the person's. */
+  /** Behind a message of the person's, and the words on it where those are not the usual ones. */
   mine: Hex
+  onMine?: Hex
+  /** What pale washes of red are made from, where that isn't the red itself. */
+  paleDanger?: Hex
 }
 
 const JOBS = ['accent', 'danger', 'success', 'warning', 'pro'] as const
@@ -79,7 +82,7 @@ const BUTTON: Record<Job, Record<Look['mode'], number>> = {
 /** One job's colours: the same hue from pale to deep, and a solid button of it with words that read on it. */
 function job(name: Job, look: Look): Tokens {
   const own = look.jobs[name]
-  const ramp = Object.fromEntries(STRENGTHS[name].map(strength => [`role-${name}-${strength}`, shade(own, strength)]))
+  const ramp = Object.fromEntries(STRENGTHS[name].map(strength => [`role-${name}-${strength}`, shade(name === 'danger' && strength < 400 ? (look.paleDanger ?? own) : own, strength)]))
   const button = shade(own, BUTTON[name][look.mode])
   const white = look.mode === 'light' ? look.card : '#ffffff'
   const ink = name === 'warning' ? (look.mode === 'light' ? look.text : look.page) : contrast(white, button) >= 4.5 ? white : '#000000'
@@ -99,7 +102,7 @@ function half(look: Look, night: Hex): Tokens {
     'role-tooltip-bg': night, 'role-tooltip-fg': '#ffffff',
     'fill-git-added': look.mode === 'light' ? mix(look.jobs.success, '#000000', 0.2) : look.jobs.success,
     'text-git-added': look.jobs.success, 'text-git-removed': look.jobs.danger,
-    'bg-user-message': look.mine, 'text-user-message': look.text,
+    'bg-user-message': look.mine, 'text-user-message': look.onMine ?? look.text,
   }
 }
 
@@ -146,4 +149,10 @@ export function themeOf(id: string, label: string, light: Look, dark: Look) {
   const inputs = { light: half(light, dark.page), dark: half(dark, dark.page) }
   const colors = { v: 1, id, label, inputs } as NonNullable<ThemeSetArgs['colors']>
   return { theme: colors, faint: [...tooFaint(inputs.light, 'light'), ...tooFaint(inputs.dark, 'dark')] }
+}
+
+/** The same for a skin that is made for one mode alone. `hint` is behind the app's small hints. */
+export function themeIn(id: string, label: string, look: Look, hint: Hex) {
+  const inputs = { [look.mode]: half(look, hint) }
+  return { theme: { v: 1, id, label, inputs } as NonNullable<ThemeSetArgs['colors']>, faint: tooFaint(inputs[look.mode]!, look.mode) }
 }

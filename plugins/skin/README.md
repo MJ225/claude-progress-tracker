@@ -1,8 +1,19 @@
 # Skin
 
-Dresses the Code tab of the Claude desktop app. There are two skins, Daybreak and Tokyo Bright, each in a light and a dark version. The app's own light or dark setting picks which you see.
+Dresses the Code tab of the Claude desktop app. There are seven skins, and you can make your own.
 
 Made for the Claude desktop app on a Mac. It hasn't been tried anywhere else.
+
+## The skins
+
+- **Daybreak** and **Tokyo Bright** come in a light and a dark version. The app's own light or dark setting picks which you see.
+- **Sea Chart**, light: navy and sea blue. What Claude does hangs on a line like stops on a route, and numbers in a table stand on a tint that deepens as they grow.
+- **High Tide**, dark: deep blue that darkens down the page, with pale blue messages.
+- **Greenhouse**, light: letters like in a book, leaf shapes, and tables with lines only.
+- **Kingfisher**, light: blue and orange, with square colour blocks and a coloured edge on each card.
+- **Lanternfish**, dark: deep sea green with warm orange messages.
+
+The last five are for light or dark alone and stay that way whatever the app is set to. Each has letters of its own, five colours for charts, solid tiles for figures, coloured dots in lists, and small bars or tints for the amounts in a table. Where a table stands next to a chart about the same things, a dot by each name has its colour in the chart.
 
 ## Install
 
@@ -20,9 +31,9 @@ Then restart Claude and start a new chat.
 
 ## Try it
 
-Type `/skin`. A panel opens beside the chat with both skins and every setting. Most of them show at once. Faster still:
+Type `/skin`. A panel opens beside the chat with all skins and every setting. Most of them show at once. Faster still:
 
-- `/skin tokyo bright` or `/skin daybreak` puts that skin on.
+- `/skin sea chart`, or any other name, puts that skin on.
 - `/skin off` gives you the app as it came, and `/skin on` returns to your skin and settings.
 - `/skin strip` shows or folds away your usage.
 - `/skin sample` opens a page with one of everything, for checking a skin.
@@ -30,13 +41,13 @@ Type `/skin`. A panel opens beside the chat with both skins and every setting. M
 
 ## What it does
 
-**The window.** Page, sidebar, chat and code are in the skin's colours, and chats are set in even-width letters.
+**The window.** Page, sidebar, chat and code are in the skin's colours, and chats are set in even-width letters, or in the skin's own.
 
 **What Claude does.** Each file read, edit, command or search is a slim card that you open with its arrow. A command's card says in words what it does, and has the command itself inside. Look-ups that follow each other are bundled in one. A card that went wrong opens by itself.
 
 **What Claude writes.** Tables and code become cards, with icons under them. One copies it as Claude wrote it. For a table there is one that copies it as plain text, and for a change one that copies only the new lines. Links to files open as usual while a chat stays in one folder. After a move to another one, and in a chat that began before this mod was on, the path is shown instead, since nobody could say where the link starts. A line number in a link is left out: the file opens at its top. Only texts, code, pictures, documents, sound and film open with a click. For anything else, such as an app, an installer, a script, a folder or a file without an ending, you get the path to read.
 
-**What you have used.** A line above the message box tells how full this chat's memory, your 5-hour limit and your week are, and has a button to compact. New chats keep it folded into a small icon. That icon is amber once one of the three reaches 75%, and red at 90%. A chat remembers if you unfolded it. For new chats that begin with it unfolded, switch off "Begin folded away" in the Usage tab of `/skin`.
+**What you have used.** A line above the message box tells how full this chat's memory, your 5-hour limit and your week are, and has a button to compact. New chats keep it folded into a small icon. That icon is amber once one of the three reaches 75%, and red at 90%. In the five skins for light or dark alone, only the week turns amber. A chat remembers if you unfolded it. For new chats that begin with it unfolded, switch off "Begin folded away" in the Usage tab of `/skin`.
 
 ## Charts and formulas
 
@@ -74,6 +85,7 @@ So that Claude thinks of charts, it is told in a few lines, once per chat, which
 
 ## What changed
 
+- **0.4.0** Five more skins: Sea Chart, High Tide, Greenhouse, Kingfisher and Lanternfish. The panel shows all seven at once and says which are light and which are dark. Daybreak and Tokyo Bright are as they were.
 - **0.3.7** The command is `/skin`. The top row of a table is a deep, calm blue instead of a bright one. A pie of very large numbers is drawn.
 - **0.3.5** Renamed from MJ Look to Skin. Settings you changed under the old name may start afresh.
 - **0.3.4** The first public version. Pies are whole discs with the total under the list, and a journey shows each score as blocks. The figures a command prints are tiles. A link to anything that could start a program is plain text, and one that leads out of the chat's folder shows its path. Gothic, script and double-struck small letters are drawn.

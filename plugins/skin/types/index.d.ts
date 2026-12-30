@@ -79,7 +79,7 @@ export type Ran = {
 export type Panel = { group: string; page: number; role: Tint['role'] }
 
 /** A skin of the person's own: every colour by its role, for light and for dark. */
-export type OwnSkin = { id: string; name: string; light: Record<string, string>; dark: Record<string, string>; hasBrightTiles?: true }
+export type OwnSkin = { id: string; name: string; light: Record<string, string>; dark: Record<string, string>; hasBrightTiles?: true; head?: Record<Mode, string>; base?: string }
 
 /** The folder this chat is in, and the skin only it has: chosen here, or shared by a file in it. Null: the usual one. */
 export type Here = { root: string; skin: string | null }

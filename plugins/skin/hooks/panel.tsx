@@ -2,17 +2,17 @@
 import type { RenderElement } from 'claude-code'
 
 import type { Panel, Prefs, Room, Tint } from '../types'
-import { isHex } from './color'
+import { isHex, readable } from './color'
 import { iconButton, pill, show } from './draw'
 import type { Kit, Look, OnPress } from './draw'
 import { dots, tick } from './icons'
 import { cross } from './glyphs'
 import { choiceAfter, CHOICES, GROUPS, roleName, ROLES } from './prefs'
 import type { Setting } from './prefs'
-import { allSkins, paintOf, skinOf, SKINS } from './skins'
+import { allSkins, designOf, paintOf, skinOf, SKINS } from './skins'
 import type { Skin } from './skins'
 
-export const PER_PAGE = 4
+export const PER_PAGE = 8
 /** Every group of settings gets this many rows, so that opening another never changes the page's length. */
 export const GROUP_ROWS = 16
 
@@ -42,6 +42,10 @@ function skinCard(kit: Kit, look: Look, room: Room, skin: Skin, acts: PanelActs)
   const { Box, Text } = kit
   const own = paintOf(skin, room.mode)
   const isUsed = skinOf(look.prefs.skin).id === skin.id
+  const design = designOf(skin)
+  // Its button stands on the page of the skin in use, which may be dark where this one is light.
+  const { page, design: used } = look.paint
+  const button = isUsed ? own : { ...own, accent: readable(own.accent, [page, ...(used?.page ?? []).map(stop => stop.color)], 4.5) }
   // The one in use stands in a band of its accent; the other in a band just as wide that can't be seen.
   return (
     <Box key={`skin-${skin.id}`} flexDirection="column" gap={0.5} width="50%" flexShrink={1} minWidth={0} padding={0.45}>
@@ -51,12 +55,15 @@ function skinCard(kit: Kit, look: Look, room: Room, skin: Skin, acts: PanelActs)
             <Text color={own.text} weight="bold" wrap="truncate-end">{skin.name}</Text>
             {isUsed ? show(kit, tick(own.accent), 'In use') : null}
           </Box>
-          {show(kit, dots([own.accent, own.tile.read, own.tile.change, own.tile.run, own.tile.find, own.tile.service]))}
+          <Box width="100%" alignItems="center" justifyContent="space-between" gap={0.5}>
+            <Box flexShrink={0}>{show(kit, dots(design ? design.series : [own.accent, own.tile.read, own.tile.change, own.tile.run, own.tile.find, own.tile.service]))}</Box>
+            <Text color={own.quiet} size="footnote" wrap="truncate-end">{design ? (design.mode === 'light' ? 'Light' : 'Dark') : 'Light, dark'}</Text>
+          </Box>
         </Box>
       </Box>
       <Box width="100%" alignItems="center" gap={0.4}>
         <Box flexGrow={1} flexShrink={1} minWidth={0}>
-          {pill(kit, { paint: own }, { key: `use-${skin.id}`, label: isUsed ? `${skin.name} is in use` : `Use ${skin.name}`, words: isUsed ? 'In use' : `Use ${skin.name}`, width: '100%', isFilled: isUsed, onPress: acts.set({ skin: skin.id }) })}
+          {pill(kit, { paint: button }, { key: `use-${skin.id}`, label: isUsed ? `${skin.name} is in use` : `Use ${skin.name}`, words: isUsed ? 'In use' : `Use ${skin.name}`, width: '100%', isFilled: isUsed, onPress: acts.set({ skin: skin.id }) })}
         </Box>
         {SKINS.includes(skin) ? null : iconButton(kit, `drop-${skin.id}`, `Remove ${skin.name}`, cross(look.paint.quiet), acts.drop(skin.id))}
       </Box>

@@ -2,19 +2,23 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import { contrast, shade } from '../hooks/color'
 import { asSkin, tinted } from '../hooks/own'
-import { appColors, KINDS, paintOf, SKINS } from '../hooks/skins'
+import { appColors, designOf, KINDS, paintOf, SKINS } from '../hooks/skins'
 import { tooFaint } from '../hooks/theme'
+import type { Skin } from '../hooks/skins'
 import type { Tokens } from '../hooks/theme'
 
 const MODES = ['light', 'dark'] as const
+/** Five of the skins are for one mode alone. */
+const modesOf = (skin: Skin) => MODES.filter(mode => (designOf(skin)?.mode ?? mode) === mode)
+const BOTH = SKINS.filter(skin => !designOf(skin))
 
-describe('the two skins', () => {
-  test('are Daybreak, then Tokyo Bright, and nothing else', () => {
-    expect(SKINS.map(skin => skin.name)).toEqual(['Daybreak', 'Tokyo Bright'])
+describe('the skins', () => {
+  test('are these seven, in this order', () => {
+    expect(SKINS.map(skin => skin.name)).toEqual(['Daybreak', 'Tokyo Bright', 'Sea Chart', 'High Tide', 'Greenhouse', 'Kingfisher', 'Lanternfish'])
   })
 
   for (const skin of SKINS)
-    for (const mode of MODES) {
+    for (const mode of modesOf(skin)) {
       test(`${skin.name} ${mode}: every colour reads on its card`, () => {
         const paint = paintOf(skin, mode)
         for (const ground of [paint.card, paint.sunk]) {
@@ -36,7 +40,8 @@ describe('the two skins', () => {
         expect(faint).toEqual([])
         expect(push).toBe(0)
         const inputs = theme.inputs as Record<'light' | 'dark', Record<string, string>>
-        for (const mode of MODES) {
+        expect(Object.keys(inputs).sort()).toEqual([...modesOf(skin)].sort())
+        for (const mode of modesOf(skin)) {
           expect(Object.keys(inputs[mode]).length).toBeGreaterThan(80)
           for (const [name, value] of Object.entries(inputs[mode])) expect(`${name} ${/^#[0-9a-f]{6}$/.test(value)}`).toBe(`${name} true`)
         }
@@ -44,11 +49,11 @@ describe('the two skins', () => {
     }
 
   test('the head of a table: the deep colour of each skin, and words on it at 7 to 1 or better, whatever the accent', () => {
-    const heads = SKINS.map(skin => MODES.map(mode => paintOf(skin, mode).head))
+    const heads = BOTH.map(skin => MODES.map(mode => paintOf(skin, mode).head))
     expect(heads).toEqual([['#2a3470', '#2b3763'], ['#1f4480', '#2c4170']])
     for (const skin of SKINS)
-      for (const mode of MODES) {
-        expect(paintOf(skin, mode).onHead).toBe(mode === 'light' ? '#ffffff' : paintOf(skin, mode).text)
+      for (const mode of modesOf(skin)) {
+        if (!designOf(skin)) expect(paintOf(skin, mode).onHead).toBe(mode === 'light' ? '#ffffff' : paintOf(skin, mode).text)
         for (const tint of tints) {
           const { head, onHead } = paintOf(skin, mode, tint)
           expect(contrast(onHead, head)).toBeGreaterThanOrEqual(7)
@@ -67,8 +72,8 @@ describe('the two skins', () => {
     for (const skin of SKINS) {
       const inputs = appColors(skin).theme.inputs as Record<'light' | 'dark', Record<string, string>>
       const [day, night] = [paintOf(skin, 'light'), paintOf(skin, 'dark')]
-      expect([inputs.light['gray-20'], inputs.light['gray-0'], inputs.light['gray-900'], inputs.light['gray-600']]).toEqual([day.page, day.card, day.text, day.quiet])
-      expect([inputs.dark['gray-900'], inputs.dark['gray-830'], inputs.dark['gray-50'], inputs.dark['gray-200']]).toEqual([night.page, night.card, night.text, night.quiet])
+      if (inputs.light) expect([inputs.light['gray-20'], inputs.light['gray-0'], inputs.light['gray-900'], inputs.light['gray-600']]).toEqual([day.page, day.card, day.text, day.quiet])
+      if (inputs.dark) expect([inputs.dark['gray-900'], inputs.dark['gray-830'], inputs.dark['gray-50'], inputs.dark['gray-200']]).toEqual([night.page, night.card, night.text, night.quiet])
     }
   })
 
@@ -117,13 +122,13 @@ describe('the two skins', () => {
       'role-tooltip-bg', 'role-tooltip-fg', 'fill-git-added', 'text-git-added', 'text-git-removed', 'bg-user-message', 'text-user-message',
     ]
     for (const skin of SKINS)
-      for (const mode of MODES) {
+      for (const mode of modesOf(skin)) {
         const inputs = (appColors(skin).theme.inputs as Record<string, Tokens>)[mode]!
         const paint = paintOf(skin, mode)
         expect(Object.keys(inputs).sort()).toEqual([...names].sort())
         for (const [job, own] of [['accent', paint.accent], ['danger', paint.error], ['success', paint.good], ['warning', paint.warning], ['pro', paint.find]] as const)
-          for (const strength of [100, 600, 800]) expect(`${job} ${inputs[`role-${job}-${strength}`]}`).toBe(`${job} ${shade(own, strength)}`)
-        expect([inputs['role-tooltip-bg'], inputs['text-git-added'], inputs['text-git-removed']]).toEqual([paintOf(skin, 'dark').page, paint.good, paint.error])
+          for (const strength of job === 'danger' && designOf(skin) ? [600, 800] : [100, 600, 800]) expect(`${job} ${inputs[`role-${job}-${strength}`]}`).toBe(`${job} ${shade(own, strength)}`)
+        expect([inputs['role-tooltip-bg'], inputs['text-git-added'], inputs['text-git-removed']]).toEqual([designOf(skin) ? (mode === 'light' ? paint.head : designOf(skin)!.side) : paintOf(skin, 'dark').page, paint.good, paint.error])
         // From white to black without a step back.
         const greys = GRAY.map(strength => contrast(inputs[`gray-${strength}`]!, '#000000'))
         expect(greys.every((value, at) => at === 0 || value <= greys[at - 1]!)).toBe(true)
