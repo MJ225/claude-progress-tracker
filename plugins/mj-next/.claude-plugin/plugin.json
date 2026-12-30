@@ -1,0 +1,32 @@
+{
+  "name": "mj-next",
+  "displayName": "Next Action",
+  "version": "0.2.6",
+  "description": "Drafts your next message: a short list above the message box, ready to click, edit and send.",
+  "author": { "name": "MJ", "url": "https://github.com/MJ225" },
+  "homepage": "https://github.com/MJ225/my-claude-mods/tree/main/plugins/mj-next",
+  "repository": "https://github.com/MJ225/my-claude-mods",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "wordsNeeded": {
+      "type": "number",
+      "title": "Words that earn a list",
+      "description": "How long a plain answer must be to get suggestions. A finished job gets them however little Claude says. At 0, short answers count too.",
+      "default": 15,
+      "min": 0
+    },
+    "suggestCommands": {
+      "type": "boolean",
+      "title": "Include commands and skills",
+      "description": "Lets a suggestion start with a slash command, if your chat has that command.",
+      "default": true
+    },
+    "faintText": {
+      "type": "boolean",
+      "title": "Preview the top suggestion",
+      "description": "Writes it faintly in the empty message box. Press Tab or the right arrow to accept it.",
+      "default": true
+    }
+  }
+}

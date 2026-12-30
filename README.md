@@ -5,6 +5,7 @@ Mods for Claude Code, made by MJ. Each one lives in its own folder and has its o
 | Mod | What it does |
 | --- | --- |
 | [Progress tracker](plugins/progress-tracker) | A progress bar above the message box and a side panel: steps, helpers, time left and cost |
+| [Next Action](plugins/mj-next) | Drafts your next message: a short list above the message box, ready to click, edit and send |
 
 **Progress tracker**
 
@@ -24,10 +25,18 @@ You need Claude Code 2.1.287 or later. In a terminal, add this repo once:
 claude plugin marketplace add MJ225/my-claude-mods
 ```
 
-Then install the mod you want:
+Then install the mod you want, or both.
+
+Progress tracker:
 
 ```bash
 claude plugin install progress-tracker@mj-mods
+```
+
+Next Action:
+
+```bash
+claude plugin install mj-next@mj-mods
 ```
 
 Start a new chat to see it.
@@ -44,6 +53,9 @@ claude plugin marketplace remove mj-progress-tracker
 ```
 
 ## What changed
+
+**Next Action**
+- **0.2.6:** first public version.
 
 **Progress tracker**
 - **0.15.2:** the picture at the top now fills the width of the panel. The mod moved into this repo.
