@@ -5,7 +5,7 @@ Mods for Claude Code, made by MJ. Each one lives in its own folder and has its o
 | Mod | What it does |
 | --- | --- |
 | [Progress tracker](plugins/progress-tracker) | A progress bar above the message box and a side panel: steps, helpers, time left and cost |
-| [Next Action](plugins/mj-next) | Drafts your next message: a short list above the message box, ready to click, edit and send |
+| [Next Action](plugins/mj-next) | Suggests the next steps to ask your AI: a short list above the message box, ready to click, edit and send |
 
 **Progress tracker**
 
@@ -16,6 +16,20 @@ The bar, above the message box:
 The side panel:
 
 <img src="images/progress-tracker-panel.png" width="480" alt="The side panel: a hike picture with a stop for each step, the cost, tokens and time, four steps and one helper at work">
+
+**Next Action**
+
+Suggests the next steps to ask your AI. When Claude finishes, up to three appear above the message box:
+
+![The Next Action list: three suggestions, each with a coloured icon, above a message box that shows the first one in grey](images/next-action.png)
+
+*Illustration, drawn with the mod's own icons. The suggestions are examples.*
+
+- **Click one** and the full message is typed out for you. Change it if you like, then send it yourself.
+- **Press Tab** in an empty message box to use the first suggestion.
+- **Close it** with ✕ if you don't need it.
+
+The suggestions come from your chat, so they change with every reply. Each list usually takes one short extra request to Claude, which counts towards your plan. [How it works, what it costs and its settings](plugins/mj-next)
 
 ## Install
 

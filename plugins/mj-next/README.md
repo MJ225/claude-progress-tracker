@@ -2,7 +2,13 @@
 
 Version 0.2.6, made by MJ.
 
+**Suggests the next steps to ask your AI.**
+
 Not sure what to say to Claude next? Under the heading "Next action", right above the message box, this mod lists a few messages that would move your chat along. Click one and it is typed out for you, ready to change or send. Sending is always up to you.
+
+![The Next Action list: three suggestions, each with a coloured icon, above a message box that shows the first one in grey](../../images/next-action.png)
+
+*Illustration, drawn with the mod's own icons. The suggestions are examples.*
 
 Made for the Code tab of the Claude desktop app. It also draws a plain list in a terminal.
 
