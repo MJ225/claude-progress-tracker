@@ -20,12 +20,15 @@ export type Skin = {
   dark: Palette
   /** In light mode, icon tiles and card edges take the brighter dark-mode colours. */
   hasBrightTiles?: true
+  /** Behind the head of a table: deep and calm, where the accent is bright. Without it, the accent made deep. */
+  head?: Record<Mode, Hex>
 }
 
 export const SKINS: readonly Skin[] = [
   {
     id: 'daybreak',
     name: 'Daybreak',
+    head: { light: '#2a3470', dark: '#2b3763' },
     light: {
       run: '#794d00', read: '#006a80', change: '#b64d03', find: '#981ddf', web: '#0062ba', service: '#017b53', rest: '#4b5471',
       accent: '#3943eb', text: '#1e2441', quiet: '#565e79', border: '#cfd5ea', page: '#f2f4fb', card: '#fcfdff',
@@ -41,6 +44,7 @@ export const SKINS: readonly Skin[] = [
     id: 'tokyo-bright',
     name: 'Tokyo Bright',
     hasBrightTiles: true,
+    head: { light: '#1f4480', dark: '#2c4170' },
     light: {
       run: '#946403', read: '#0275a5', change: '#bc4500', find: '#7b0ed1', web: '#3558f8', service: '#007c68', rest: '#4a5983',
       accent: '#0060e0', text: '#1f3a93', quiet: '#516394', border: '#b9cbf5', page: '#e2ecff', card: '#ffffff',
@@ -90,6 +94,9 @@ export type Paint = Omit<Palette, 'page'> & {
   /** Behind a bar's fill. */
   track: Hex
   onAccent: Hex
+  /** The head of a table, and the words on it. */
+  head: Hex
+  onHead: Hex
 }
 
 const fill = <V,>(of: (kind: Kind) => V) => Object.fromEntries(KINDS.map(kind => [kind, of(kind)])) as Record<Kind, V>
@@ -113,6 +120,8 @@ export function paintOf(skin: Skin, mode: Mode, tint?: Tint | null): Paint {
   const added = mix(base.card, base.good, mode === 'light' ? 0.1 : 0.14)
   const removed = mix(base.card, base.error, mode === 'light' ? 0.09 : 0.14)
   const grounds = [base.card, sunk, stripe]
+  const onHead = mode === 'light' ? '#ffffff' : readable(base.text, [base.card], 10)
+  const head = (tint?.role === 'accent' ? undefined : skin.head?.[mode]) ?? base.accent
   const kinds = fill(kind => readable(base[kind], grounds, 4.5))
   const paint: Paint = {
     ...base,
@@ -131,6 +140,8 @@ export function paintOf(skin: Skin, mode: Mode, tint?: Tint | null): Paint {
     removed,
     track: mix(base.card, base.border, 0.9),
     onAccent: inkOn(readable(base.accent, grounds, 4.5)),
+    head: readable(head, [onHead], 7),
+    onHead,
   }
   paints.set(key, paint)
   return paint

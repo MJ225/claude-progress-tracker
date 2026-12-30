@@ -20,12 +20,12 @@ Then restart Claude and start a new chat.
 
 ## Try it
 
-Type `/look`. A panel opens beside the chat with both skins and every setting. Most of them show at once. Faster still:
+Type `/skin`. A panel opens beside the chat with both skins and every setting. Most of them show at once. Faster still:
 
-- `/look tokyo bright` or `/look daybreak` puts that skin on.
-- `/look off` gives you the app as it came, and `/look on` returns to your skin and settings.
-- `/look strip` shows or folds away your usage.
-- `/look sample` opens a page with one of everything, for checking a skin.
+- `/skin tokyo bright` or `/skin daybreak` puts that skin on.
+- `/skin off` gives you the app as it came, and `/skin on` returns to your skin and settings.
+- `/skin strip` shows or folds away your usage.
+- `/skin sample` opens a page with one of everything, for checking a skin.
 - `/copy-reply` and `/copy-code` take Claude's last reply, or the last code in its last answer.
 
 ## What it does
@@ -36,7 +36,7 @@ Type `/look`. A panel opens beside the chat with both skins and every setting. M
 
 **What Claude writes.** Tables and code become cards, with icons under them. One copies it as Claude wrote it. For a table there is one that copies it as plain text, and for a change one that copies only the new lines. Links to files open as usual while a chat stays in one folder. After a move to another one, and in a chat that began before this mod was on, the path is shown instead, since nobody could say where the link starts. A line number in a link is left out: the file opens at its top. Only texts, code, pictures, documents, sound and film open with a click. For anything else, such as an app, an installer, a script, a folder or a file without an ending, you get the path to read.
 
-**What you have used.** A line above the message box tells how full this chat's memory, your 5-hour limit and your week are, and has a button to compact. New chats keep it folded into a small icon. That icon is amber once one of the three reaches 75%, and red at 90%. A chat remembers if you unfolded it. For new chats that begin with it unfolded, switch off "Begin folded away" in the Usage tab of `/look`.
+**What you have used.** A line above the message box tells how full this chat's memory, your 5-hour limit and your week are, and has a button to compact. New chats keep it folded into a small icon. That icon is amber once one of the three reaches 75%, and red at 90%. A chat remembers if you unfolded it. For new chats that begin with it unfolded, switch off "Begin folded away" in the Usage tab of `/skin`.
 
 ## Charts and formulas
 
@@ -58,22 +58,23 @@ So that Claude thinks of charts, it is told in a few lines, once per chat, which
 
 ## A skin of your own
 
-- `/look new a calm forest at dusk` has Claude make one. It goes on when it is ready, and is kept. This is an ordinary message to Claude, so it counts towards your plan.
+- `/skin new a calm forest at dusk` has Claude make one. It goes on when it is ready, and is kept. This is an ordinary message to Claude, so it counts towards your plan.
 - The Recolour tab changes one colour of the skin you have on. The change belongs to that skin: another skin you pick doesn't get it. Give it a name there to keep it as a new skin. There is room for 40.
 - "Only in this folder", in the Window tab, gives a folder a skin that differs from your usual one.
-- `/look share` writes your skin to `.claude/look.json` in the chat's folder. A changed colour goes with it. Whoever opens that folder with this mod gets yours, if they still have the first skin, Daybreak, and chose none for that folder. A file that is already there stays, unless you type `/look share replace`.
+- `/skin share` writes your skin to `.claude/look.json` in the chat's folder. A changed colour goes with it. Whoever opens that folder with this mod gets yours, if they still have the first skin, Daybreak, and chose none for that folder. A file that is already there stays, unless you type `/skin share replace`.
 
 ## Fair warning
 
 - Only the desktop app is dressed. Terminals look as before.
 - Some things keep the app's look: shell commands in a reply, agents, plans, Claude's own to-do list, questions, permission prompts, and anything the mod can't show in full. A reply with two such parts, for instance two blocks of shell commands, keeps the app's look throughout. So do tables of more than 200 rows and very long replies.
 - The app doesn't tell a mod whether it is light or dark, or which clock you use, so this one looks. About twice a minute it reads one line, `userThemeMode`, of the desktop app's settings file, and nothing else in there. It asks macOS about dark mode, reduced motion and the 12 or 24 hour clock.
-- It asks Claude for something only when you press Compact or use `/look new`. Besides the lines about charts, Claude also gets a tool for making skins, which takes a little room in each chat.
+- It asks Claude for something only when you press Compact or use `/skin new`. Besides the lines about charts, Claude also gets a tool for making skins, which takes a little room in each chat.
 - It reads the messages of the chat you are in, to copy the last reply, to tell a new chart from an old one, and to work out whether links to files can open. Nothing is sent anywhere.
-- It writes one file in your project, and only when you use `/look share`. Settings and your own skins are in Claude Code's own storage.
+- It writes one file in your project, and only when you use `/skin share`. Settings and your own skins are in Claude Code's own storage.
 
 ## What changed
 
+- **0.3.7** The command is `/skin`. The top row of a table is a deep, calm blue instead of a bright one. A pie of very large numbers is drawn.
 - **0.3.5** Renamed from MJ Look to Skin. Settings you changed under the old name may start afresh.
 - **0.3.4** The first public version. Pies are whole discs with the total under the list, and a journey shows each score as blocks. The figures a command prints are tiles. A link to anything that could start a program is plain text, and one that leads out of the chat's folder shows its path. Gothic, script and double-struck small letters are drawn.
 - **0.3.3** How to install it, and this list.

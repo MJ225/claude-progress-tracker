@@ -70,8 +70,8 @@ describe('what must hold in every chat', () => {
     const frame = (partsOf(await drawn($, message(TABLE))).find(part => part.props.key === 'm1:0')!.children as Part[])[0]!
     // The app pads a Box with an outline unless the Box says otherwise.
     for (const pad of ['paddingX', 'paddingY', 'gap']) expect(frame.props[pad]).toBeUndefined()
-    expect(frame.props).toMatchObject({ padding: 0, overflow: 'hidden', borderStyle: 'round', borderColor: LIGHT.accent })
-    expect((frame.children as Part[])[0]!.props).toMatchObject({ width: '100%', backgroundColor: LIGHT.accent })
+    expect(frame.props).toMatchObject({ padding: 0, overflow: 'hidden', borderStyle: 'round', borderColor: LIGHT.border })
+    expect((frame.children as Part[])[0]!.props).toMatchObject({ width: '100%', backgroundColor: LIGHT.head })
   })
 
   test('every picture states its size, so a redraw keeps your place in the chat', async ($, on) => {
@@ -236,13 +236,13 @@ describe('the hidden strip', () => {
     await drawn($, beside({ floatRows: 0 }))
     await drawn($, band())
     await app.clock.advance(30_000)
-    expect(app.toasts).toEqual(['Usage is folded away. /look strip shows it.'])
+    expect(app.toasts).toEqual(['Usage is folded away. /skin strip shows it.'])
     expect(app.store.get('told')).toBe(true)
     await app.clock.advance(60_000)
-    const ask = async () => (await $.command.run({ command: 'look', args: 'strip' } as never)).text
+    const ask = async () => (await $.command.run({ command: 'skin', args: 'strip' } as never)).text
     expect(await ask()).toBe('Usage is showing in this chat.')
     expect(await hasBand($)).toBe(true)
-    expect(await ask()).toContain('/look strip shows it again')
+    expect(await ask()).toContain('/skin strip shows it again')
     expect(await hasBand($)).toBe(false)
     expect(app.toasts).toHaveLength(1)
   })
@@ -274,7 +274,7 @@ describe('the hidden strip', () => {
     const app = world(on, { prefs: { startsHidden: true, hasStrip: false } })
     await begin($, app)
     expect([await hasBand($), await hasIcon($)]).toEqual([false, false])
-    await $.command.run({ command: 'look', args: 'strip' } as never)
+    await $.command.run({ command: 'skin', args: 'strip' } as never)
     expect(await hasBand($)).toBe(true)
   })
 })
@@ -498,15 +498,15 @@ describe('settings', () => {
   test('the command: open, switch, off, on, and an unknown name', async ($, on) => {
     const app = world(on)
     await begin($, app)
-    const ask = async (args: string) => (await $.command.run({ command: 'look', args } as never)).text
+    const ask = async (args: string) => (await $.command.run({ command: 'skin', args } as never)).text
     expect(await ask('')).toContain('panel beside the chat')
     expect(app.opened).toEqual(['look'])
     expect(await ask('Tokyo Bright')).toBe('Tokyo Bright is on.')
     expect(app.themes).toHaveLength(2)
-    expect(await ask('off')).toContain('/look on')
+    expect(await ask('off')).toContain('/skin on')
     expect(app.cleared).toBe(1)
     for (const what of [run({ stdout: 'x', stderr: '' }), message(TABLE), band(), beside()]) expect(isEngine(await drawn($, what))).toBe(true)
-    expect(await ask('strip')).toBe('There is no strip without the skin. /look on switches it on.')
+    expect(await ask('strip')).toBe('There is no strip without the skin. /skin on switches it on.')
     await ask('on')
     // Off and back on keeps the skin that was chosen.
     expect((await drawn($, run({ stdout: 'x', stderr: '' }))).props.backgroundColor).toBe(paintOf(SKINS[1]!, 'light').card)

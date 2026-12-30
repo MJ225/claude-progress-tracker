@@ -107,7 +107,7 @@ export function drawPie(pen: Pen, script: Script): Drawn {
   const columns = fitsTwo(space) ? 2 : 1
   const column = Math.min(wanted, (space - GUTTER * (columns - 1)) / columns)
   const list = Math.max(column * columns + GUTTER * (columns - 1), closing)
-  if (column - around < Math.min(longest, 56) || list > space + 0.5) return null
+  if (column - around < Math.min(longest, 56) - 0.01 || list > space + 0.5) return null
 
   const names = slices.map(slice => wrap(slice.name, column - around, 12, 3))
   const high = names.map(lines => ROW + (lines.length - 1) * 15.6)

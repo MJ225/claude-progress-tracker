@@ -1,4 +1,4 @@
-// What `/look` opens: a card for each skin, tabs, and the settings of the tab that is picked.
+// What `/skin` opens: a card for each skin, tabs, and the settings of the tab that is picked.
 import type { RenderElement } from 'claude-code'
 
 import type { Panel, Prefs, Room, Tint } from '../types'

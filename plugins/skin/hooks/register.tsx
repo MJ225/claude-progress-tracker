@@ -145,7 +145,7 @@ async function keepSkins($: EngineInterface, next: (skins: Skin[]) => Skin[] | n
   for (let tries = 0; tries < 8; tries += 1) {
     const held = await $.store.get('skins', { isVersioned: true })
     const skins = next(asSkins(held.value))
-    if (skins === null) return `There are ${MOST} skins of your own already. Remove one in /look first.`
+    if (skins === null) return `There are ${MOST} skins of your own already. Remove one in /skin first.`
     if (!(await $.store.set('skins', skins, { ifVersion: held.version })).isSet) continue
     await readSkins($)
     return undefined
@@ -213,7 +213,7 @@ async function share($: EngineInterface, mayReplace: boolean): Promise<string> {
   if (sharedIn(text) === undefined) return `${skin.name} has a colour that is hard to read, so it is not shared.`
   try {
     const old = await $.fs.read(path).catch(() => undefined)
-    if (old !== undefined && old !== text && !mayReplace) return `This folder shares ${sharedIn(old)?.name ?? 'something else'} already. /look share replace puts ${skin.name} in its place.`
+    if (old !== undefined && old !== text && !mayReplace) return `This folder shares ${sharedIn(old)?.name ?? 'something else'} already. /skin share replace puts ${skin.name} in its place.`
     // With a version the app refuses to write through a link, which may lead anywhere.
     const version = old === undefined ? 0 : (await $.fs.stat(path)).version
     if (version === undefined || !(await $.fs.write(path, text, { ifVersion: version })).isSet) throw new Error('not written')
@@ -353,7 +353,7 @@ async function settle($: EngineInterface) {
   try {
     await paint($)
     await $.command.register({
-      name: 'look',
+      name: 'skin',
       description: 'Change how Claude looks: pick a skin, switch parts on or off',
       argumentHint: '[skin | new … | sample | share | strip | on | off]',
       immediate: true,
@@ -440,7 +440,7 @@ async function tellOnce($: EngineInterface) {
   const { isOn, hasStrip } = await read($, prefsNow)
   if (!isOn || !hasStrip || (await isStripOpen($)) || (await $.store.get('told')) === true) return
   await $.store.set('told', true)
-  $.ui.toast('Usage is folded away. /look strip shows it.')
+  $.ui.toast('Usage is folded away. /skin strip shows it.')
 }
 
 /** The look to draw with, or null while the mod is off. */
@@ -550,24 +550,24 @@ export const register: Register = on => {
     return done
   }).catch(($, e, next) => next(e))
 
-  on('command.run', { command: 'look' }, async ($, e) => {
+  on('command.run', { command: 'skin' }, async ($, e) => {
     const asked = e.args.trim().toLowerCase()
     const say = (text: string) => ({ text, isTextDisplayOnly: true as const })
     if (asked === '') {
-      await $.ui.open({ id: PANEL, title: 'Look' })
+      await $.ui.open({ id: PANEL, title: 'Skin' })
       return say('You can change the look in the panel beside the chat.')
     }
     if (asked === 'off' || asked === 'on') {
       await change($, { isOn: asked === 'on' })
-      return say(asked === 'on' ? `${skinOf((await prefsHere($)).skin).name} is on.` : "Claude looks as it came. /look on brings the skin back.")
+      return say(asked === 'on' ? `${skinOf((await prefsHere($)).skin).name} is on.` : "Claude looks as it came. /skin on brings the skin back.")
     }
     if (asked === 'strip') {
       const { isOn, hasStrip } = await read($, prefsNow)
-      if (!isOn) return say('There is no strip without the skin. /look on switches it on.')
+      if (!isOn) return say('There is no strip without the skin. /skin on switches it on.')
       const isOpen = !(hasStrip && (await isStripOpen($)))
       if (!hasStrip) await change($, { hasStrip: true })
       await turnStrip($, isOpen)
-      return say(isOpen ? 'Usage is showing in this chat.' : 'Usage is folded away in this chat. /look strip shows it again.')
+      return say(isOpen ? 'Usage is showing in this chat.' : 'Usage is folded away in this chat. /skin strip shows it again.')
     }
     if (asked === 'sample') {
       await $.ui.open({ id: SAMPLE, title: 'Every element' })
@@ -577,10 +577,10 @@ export const register: Register = on => {
     const isSkin = allSkins().some(one => one.name.toLowerCase() === asked)
     if (/^new( |$)/.test(asked) && !isSkin) {
       const wish = e.args.trim().slice(3).trim()
-      if (wish === '') return say('Say what it should be like, such as: /look new a calm forest at dusk')
+      if (wish === '') return say('Say what it should be like, such as: /skin new a calm forest at dusk')
       // Sent once this command has ended, since Claude can't start before that.
       const text = `Make me a skin for this app with the ${SKIN_TOOL.name} tool. What I would like: ${wish}`
-      $.clock.after(0, () => $.prompt.submit({ text, wait: false }).then(() => undefined, () => $.ui.toast('That did not reach Claude. Try /look new again.')))
+      $.clock.after(0, () => $.prompt.submit({ text, wait: false }).then(() => undefined, () => $.ui.toast('That did not reach Claude. Try /skin new again.')))
       return say('Asking Claude for it. It goes on by itself when it is ready.')
     }
     const skin = findSkin(asked)
@@ -606,7 +606,7 @@ export const register: Register = on => {
     const { id } = made
     const { tint } = await read($, prefsNow)
     await change($, { skin: id, isOn: true, ...(tint?.skin === id ? { tint: null } : {}) })
-    return { result: { isOn: true, kept: skin.name, light: skin.light, dark: skin.dark, note: 'It is on now and listed under /look. Call again with the same name to change it.' } }
+    return { result: { isOn: true, kept: skin.name, light: skin.light, dark: skin.dark, note: 'It is on now and listed under /skin. Call again with the same name to change it.' } }
   })
 
   // A session that draws nowhere, or only in a terminal, is not told: there it would be of no use.

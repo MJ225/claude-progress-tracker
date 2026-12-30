@@ -243,7 +243,7 @@ const asOneLine = (text: string) => text.replace(/(`+).+?\1(?!`)|\s*<br\s*\/?>\s
 function cell(kit: Kit, look: Look, column: Column, text: string, isHead: boolean, tight: boolean): RenderElement {
   const { Box, Markdown, Text } = kit
   const { paint } = look
-  const color = isHead ? paint.onAccent : isGoodZero(column, text) ? paint.good : paint.text
+  const color = isHead ? paint.onHead : isGoodZero(column, text) ? paint.good : paint.text
   // Only the app's element for words opens files.
   if (hasFileLink(text) && !isHead) return (
     <Box
@@ -281,14 +281,14 @@ export function tableCard(kit: Kit, look: Look, acts: Acts, id: string, table: T
   const columns = columnsOf(table)
   const tight = isTight(columns, room)
   const isApps = prefs.tables === 'select' || table.rows.length > MOST_ROWS || table.head.some(hasFileLink)
-  const frame = { flexDirection: 'column', width: '100%', overflow: 'hidden', padding: 0, borderStyle: 'round', borderColor: paint.accent, backgroundColor: paint.card } as const
+  const frame = { flexDirection: 'column', width: '100%', overflow: 'hidden', padding: 0, borderStyle: 'round', borderColor: paint.border, backgroundColor: paint.card } as const
   return (
     <Box key={id} flexDirection="column" width="100%">
       {isApps ? (
         <Box {...frame} paddingX={1.1} paddingY={0.5}><Markdown text={withFullLinks(table.source, look.root)} /></Box>
       ) : (
         <Box {...frame}>
-          <Box width="100%" alignItems="center" backgroundColor={paint.accent}>{columns.map((column, at) => cell(kit, look, column, table.head[at]!, true, tight))}</Box>
+          <Box width="100%" alignItems="center" backgroundColor={paint.head}>{columns.map((column, at) => cell(kit, look, column, table.head[at]!, true, tight))}</Box>
           {table.rows.map((row, line) => (
             <Box width="100%" alignItems="center" backgroundColor={line % 2 === 1 ? paint.stripe : paint.card}>
               {columns.map((column, at) => cell(kit, look, column, row[at]!, false, tight))}

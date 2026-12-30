@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'claude-code/testing'
 
 import { contrast, shade } from '../hooks/color'
+import { asSkin, tinted } from '../hooks/own'
 import { appColors, KINDS, paintOf, SKINS } from '../hooks/skins'
 import { tooFaint } from '../hooks/theme'
 import type { Tokens } from '../hooks/theme'
@@ -41,6 +42,26 @@ describe('the two skins', () => {
         }
       })
     }
+
+  test('the head of a table: the deep colour of each skin, and words on it at 7 to 1 or better, whatever the accent', () => {
+    const heads = SKINS.map(skin => MODES.map(mode => paintOf(skin, mode).head))
+    expect(heads).toEqual([['#2a3470', '#2b3763'], ['#1f4480', '#2c4170']])
+    for (const skin of SKINS)
+      for (const mode of MODES) {
+        expect(paintOf(skin, mode).onHead).toBe(mode === 'light' ? '#ffffff' : paintOf(skin, mode).text)
+        for (const tint of tints) {
+          const { head, onHead } = paintOf(skin, mode, tint)
+          expect(contrast(onHead, head)).toBeGreaterThanOrEqual(7)
+        }
+      }
+  })
+
+  test('a skin kept with another colour keeps its table heads, unless that colour is the accent', () => {
+    const kept = (role: 'read' | 'accent') => asSkin(JSON.parse(JSON.stringify(tinted(SKINS[0]!, { role, color: '#0a7f5a' }, 'own-a', 'Mine'))))!
+    expect(paintOf(kept('read'), 'light').head).toBe('#2a3470')
+    expect(paintOf(kept('accent'), 'light').head).toBe(paintOf(SKINS[0]!, 'light', { role: 'accent', color: '#0a7f5a' }).head)
+    expect(paintOf(kept('accent'), 'light').head).not.toBe('#2a3470')
+  })
 
   test('the app gets the exact page, card and words of each skin', () => {
     for (const skin of SKINS) {

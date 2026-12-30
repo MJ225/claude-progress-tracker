@@ -194,7 +194,7 @@ export const band = (over: Record<string, unknown> = {}) =>
 export const beside = (over: Record<string, unknown> = {}) =>
   mountOf('BesidePrompt', { maxColumns: 20, floatRows: 10, floatColumns: 100, isWorking: false, view: {}, ...over })
 export const pane = (over: Record<string, unknown> = {}) =>
-  mountOf('Pane', { title: 'Look', isFocused: false, bodyColumns: 56, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, ...over }, 'look')
+  mountOf('Pane', { title: 'Skin', isFocused: false, bodyColumns: 56, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, ...over }, 'look')
 
 export type Part = { type: string; key?: string; props: Record<string, unknown>; children?: unknown[] }
 export function partsOf(tree: unknown): Part[] {

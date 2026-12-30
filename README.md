@@ -40,8 +40,8 @@ Dresses the Code tab of the Claude desktop app in a skin, Daybreak or Tokyo Brig
 
 *The charts are drawn by the mod's own code and set on a plain page. This isn't a screenshot, and the content is made up.*
 
-- **Type `/look`** to pick a skin and change the settings.
-- **Make your own** with `/look new a calm forest at dusk`. It counts towards your plan, like any message.
+- **Type `/skin`** to pick a skin and change the settings.
+- **Make your own** with `/skin new a calm forest at dusk`. It counts towards your plan, like any message.
 - **See your usage** in a line above the message box: this chat's memory, your 5-hour limit and your week.
 
 It is made for the desktop app on a Mac and hasn't been tried anywhere else. Terminals look as before. [Everything it does and its limits](plugins/skin)
@@ -90,6 +90,7 @@ claude plugin marketplace remove mj-progress-tracker
 ## What changed
 
 **Skin**
+- **0.3.7:** the command is now `/skin` instead of `/look`. The top row of a table is a deep, calm blue, and pies of very large numbers are drawn.
 - **0.3.5:** renamed from MJ Look to Skin. If you installed it under the old name, run `claude plugin marketplace update mj-mods`, then the install step above. Settings you changed in it may start afresh.
 - **0.3.4:** first public version.
 

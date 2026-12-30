@@ -23,7 +23,9 @@ function paletteOf(value: unknown): Palette | undefined {
 export function asSkin(value: unknown): Skin | undefined {
   if (!isFields(value) || !isOwnId(value.id)) return undefined
   const [name, light, dark] = [cleanName(value.name), paletteOf(value.light), paletteOf(value.dark)]
-  return name !== '' && light && dark ? { id: value.id, name, light, dark, ...(value.hasBrightTiles === true ? { hasBrightTiles: true as const } : {}) } : undefined
+  if (name === '' || !light || !dark) return undefined
+  const head = isFields(value.head) && isHex(value.head.light) && isHex(value.head.dark) ? { head: { light: value.head.light, dark: value.head.dark } } : {}
+  return { id: value.id, name, light, dark, ...(value.hasBrightTiles === true ? { hasBrightTiles: true as const } : {}), ...head }
 }
 
 export const asSkins = (value: unknown): Skin[] => (Array.isArray(value) ? value.map(asSkin).filter(skin => skin !== undefined).slice(0, MOST) : [])
@@ -49,10 +51,11 @@ export function takenIn(skins: readonly Skin[], skin: Skin): Skin[] | null {
   return withSkin(skins, { ...skin, name })
 }
 
-/** A skin with its one changed colour built in. */
+/** A skin with its one changed colour built in. A new accent gives the heads of tables its own hue. */
 export function tinted(skin: Skin, tint: Tint, id: string, name: string): Skin {
   const color = tint.color as Hex
-  return { ...skin, id, name, light: { ...skin.light, [tint.role]: color }, dark: { ...skin.dark, [tint.role]: color } }
+  const { head, ...rest } = skin
+  return { ...rest, ...(head && tint.role !== 'accent' ? { head } : {}), id, name, light: { ...skin.light, [tint.role]: color }, dark: { ...skin.dark, [tint.role]: color } }
 }
 
 export const SKIN_TOOL = {

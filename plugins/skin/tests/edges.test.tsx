@@ -34,7 +34,7 @@ const written = async ($: Engine, text: string) => {
   return drawn($, message(text))
 }
 const words = (tree: Part) => partsOf(tree).filter(part => part.type === 'Markdown').map(part => String(part.props.text))
-const look = async ($: Engine, args: string) => (await $.command.run({ command: 'look', args } as never)).text
+const look = async ($: Engine, args: string) => (await $.command.run({ command: 'skin', args } as never)).text
 const lines = (count: number, line: (at: number) => string) => Array.from({ length: count }, (_, at) => line(at)).join('\n')
 const TABLE = '| a | b |\n| --- | --- |\n| 1 | 2 |'
 

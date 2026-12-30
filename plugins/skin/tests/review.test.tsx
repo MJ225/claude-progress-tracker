@@ -81,7 +81,7 @@ test('a choice made in another chat is kept when this one changes something else
   const app = world(on)
   await begin($, app)
   await app.store.set('prefs', { ...(app.store.get('prefs') as object), foldsCode: false })
-  await $.command.run({ command: 'look', args: 'tokyo bright' } as never)
+  await $.command.run({ command: 'skin', args: 'tokyo bright' } as never)
   expect(app.store.get('prefs')).toMatchObject({ skin: 'tokyo-bright', foldsCode: false })
 })
 
@@ -107,7 +107,7 @@ test('switched on after a start with it off, it has the right mode and time at o
   const app = world(on, { prefs: { isOn: false } })
   app.app = 'dark'
   await begin($, app)
-  await $.command.run({ command: 'look', args: 'on' } as never)
+  await $.command.run({ command: 'skin', args: 'on' } as never)
   expect(app.store.get('room')).toMatchObject({ mode: 'dark' })
   expect(wordsOf(await drawn($, band()))).toContain('2h 43m')
 })

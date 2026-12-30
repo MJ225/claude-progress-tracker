@@ -200,6 +200,8 @@ describe('pies and journeys', () => {
       expect(words.slice(-2)).toEqual(['Total', '9'])
       expect(words.filter(text => text === '67%')).toHaveLength(2)
     }
+    // Billions, with names that take less room than the least a list allows, at any width.
+    for (let room = 300; room <= 760; room += 5) expect(picture('pie\n"Asia": 4800000000\n"Africa": 1500000000\n"Europe": 740000000', room), String(room)).not.toBeNull()
     // Long numbers beside short names are no reason to give up.
     expect(picture('pie\n"A": 123456789012345\n"B": 98765432109876')).not.toBeNull()
   })

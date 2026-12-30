@@ -20,7 +20,7 @@ const drawn = async ($: Engine, what: never) => {
 }
 const alts = (tree: Part) => partsOf(tree).filter(part => part.type === 'Svg').map(part => String(part.props.alt))
 const buttons = (tree: Part) => partsOf(tree).filter(part => part.type === 'Button')
-const look = async ($: Engine, args: string) => (await $.command.run({ command: 'look', args } as never)).text
+const look = async ($: Engine, args: string) => (await $.command.run({ command: 'skin', args } as never)).text
 
 describe('in a reply', () => {
   test('five alerts, each with a bold name in a colour of its own', async ($, on) => {
@@ -121,7 +121,7 @@ describe('answers of the app\'s commands', () => {
     await begin($, app)
     expect((await drawn($, answer('stats', FIGURES, true))).type).toBe('engine')
     expect((await drawn($, answer('model', 'Set model to opus'))).type).toBe('engine')
-    await $.command.run({ command: 'look', args: '' } as never)
+    await $.command.run({ command: 'skin', args: '' } as never)
     app.store.set('prefs', { hasCommands: false })
     await app.clock.advance(30_000)
     await $.session.start({ cwd: '/', surface: null, isInteractive: false })
@@ -202,14 +202,14 @@ describe('skins of one\'s own', () => {
     expect(contrast(paintOf(dim.skin, 'dark').text, paintOf(dim.skin, 'dark').card)).toBeGreaterThan(9.9)
   })
 
-  test('/look new hands the wish to Claude', async ($, on) => {
+  test('/skin new hands the wish to Claude', async ($, on) => {
     const app = world(on)
     await begin($, app)
     await look($, 'new a calm forest')
     await app.clock.advance(10)
     expect(app.asked).toHaveLength(1)
     expect(app.asked[0]).toContain('a calm forest')
-    expect(await look($, 'new')).toContain('/look new')
+    expect(await look($, 'new')).toContain('/skin new')
     expect(app.asked).toHaveLength(1)
   })
 
