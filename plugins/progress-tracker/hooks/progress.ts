@@ -169,7 +169,6 @@ export function jobFromChecklist(input: unknown): Job | null {
   })), 'thread')
 }
 
-/** Steps done or skipped, as a share: a job that ended with one failed stays short of 100. */
 function wrapped(text: string): string {
   const own = [...text.matchAll(/<message\b([^>]*)>([\s\S]*?)<\/message>/g)].filter(([, about]) => /\btrust="principal"/.test(about ?? ''))
   return (own.find(([, about]) => /\btrigger="true"/.test(about ?? '')) ?? own.at(-1))?.[2] ?? ''
@@ -210,6 +209,7 @@ export function progressOf(job: Job | null, crew: Helper[]): { states: StepState
   return { states, share: Math.floor((states.filter(state => state === 'done' || state === 'failed').length / states.length) * 100) }
 }
 
+/** Steps done or skipped, as a share: a job that ended with one failed stays short of 100. */
 export const percent = (job: Job) => Math.floor((job.done / Math.max(1, job.total)) * 100)
 
 /** The job stood still while nobody is at it, and set going again. */

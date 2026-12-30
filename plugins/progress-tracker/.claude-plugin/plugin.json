@@ -1,10 +1,10 @@
 {
   "name": "progress-tracker",
-  "version": "0.15.1",
+  "version": "0.15.2",
   "description": "Progress tracker: a progress bar for the job above the prompt, and a side panel listing every helper Claude sends off: its task, how long it has run and roughly what it cost.",
   "author": { "name": "MJ", "url": "https://github.com/MJ225" },
-  "homepage": "https://github.com/MJ225/claude-progress-tracker#readme",
-  "repository": "https://github.com/MJ225/claude-progress-tracker",
+  "homepage": "https://github.com/MJ225/my-claude-mods/tree/main/plugins/progress-tracker",
+  "repository": "https://github.com/MJ225/my-claude-mods",
   "license": "MIT",
   "types": "./types/index.d.ts"
 }

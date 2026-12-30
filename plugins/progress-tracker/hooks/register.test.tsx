@@ -257,6 +257,21 @@ test('the bar is placed at the foot of what shows, wherever the panel is scrolle
   }
 })
 
+test('the picture fills the panel at any width', async ($, on) => {
+  await crowded($, on)
+  // a panel of 563 px was told it had 67 cells
+  const cell = 563 / 67
+  for (const columns of [15, 22, 45, 67, 120, 200]) {
+    const pane = await $.ui.mount({ ...roomOf(40, columns), surface: 'desktop' } as never)
+    const scene = (((await pane.drawn()) as any).children as any[]).find(child => child.type === 'Svg')
+    // without a width the app caps the picture at the panel, so it only has to be drawn wide enough
+    expect([scene.props.width, scene.props.height]).toEqual([undefined, undefined])
+    expect(Number(/width="([\d.]+)"/.exec(scene.props.source)![1]) >= columns * cell).toBe(true)
+    expect(scene.props.source.length < 131072).toBe(true)
+    await pane.unmount()
+  }
+})
+
 test('the cross closes the bar and the panel until the command is run', async ($, on) => {
   const time = mock.clock(on, { now: T0 })
   let isUp = false
@@ -578,7 +593,7 @@ test('the pictures are sound', () => {
   const states = ['done', 'running', 'pending', 'failed', 'skipped'] as const
   const drawings = [...crew.map(one => character(one, T0)), ...states.map(one => icon(one, T0))]
   for (const job of [jobAt('running'), jobAt('pending', 'pending'), jobAt('done', 'failed'), jobAt('done', 'done'), jobAt(...Array.from({ length: 60 }, (_, i) => (i < 30 ? 'done' : 'pending')))])
-    for (const width of [100, 180, 560]) drawings.push(hike(job, [], width, T0), hike(job, crew, width, T0))
+    for (const width of [100, 180, 560, 1800]) drawings.push(hike(job, [], width, T0), hike(job, crew, width, T0))
   for (const drawing of drawings) {
     expect(drawing).not.toMatch(/NaN|undefined|Infinity/)
     expect(drawing.length < 131072).toBe(true)

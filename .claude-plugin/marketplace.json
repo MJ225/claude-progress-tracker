@@ -1,8 +1,8 @@
 {
-  "name": "mj-progress-tracker",
-  "description": "Progress tracker, a Claude Code mod by MJ.",
+  "name": "mj-mods",
+  "description": "Mods for Claude Code, made by MJ.",
   "owner": { "name": "MJ" },
   "plugins": [
-    { "name": "progress-tracker", "source": "./", "description": "A one-line progress bar above the message box, and a side panel with every step and helper, its time and rough cost." }
+    { "name": "progress-tracker", "source": "./plugins/progress-tracker", "description": "A one-line progress bar above the message box, and a side panel with every step and helper, its time and rough cost." }
   ]
 }

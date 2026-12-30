@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Helper, HelperStatus, Job, StepState } from '../types'
-import { CHARACTER, FILL, ICON, SCENE, character, hike, hikeAlt, icon, toneOf } from './art'
+import { CHARACTER, FILL, ICON, character, hike, hikeAlt, icon, toneOf } from './art'
 import { CHECKLIST_TOOL, amount, crewOf, currentBatch, dollars, elapsed, follow, inOrder, inView, isLive, jobShown, jobFromChecklist, jobFromSteps, mergeHelpers, answered, jobFromRequest, paced, progressOf, requestTitle, stepTime, timeLeft, usualStep, span, stage, tally, toolWords, totals, charged, hasWork, isGoOn, isAnswer, isSameJob, resumed, withSteps, closed, asks } from './progress'
 
 // Origins whose words are the session owner's own
@@ -37,8 +37,8 @@ const DECISION_TOOL: string = 'mcp__hearthbot__request_decision'
 // what the person says next is about the job
 const STOPPED = '?'
 const PANE = { id: 'progress-tracker', title: 'Progress tracker' }
-// the desktop app counts its widths in cells about this wide
-const CELL_PX = 8
+// the desktop app counts its widths in cells a little narrower than this
+const CELL_PX = 9
 // the rows kept for the bar at the panel's foot
 const FOOT_ROWS = 3.2
 const TICK_MS = 1000
@@ -710,7 +710,9 @@ export const register: Register = on => {
 
     const { Box, Button, Svg, Text } = $.ui.resolve(e)
     const drawnAt = await $.clock.now()
-    const width = Math.min(560, Math.max(180, Math.floor((e.props.bodyColumns || 45) * CELL_PX)))
+    // Drawn a little wider than the panel and given no width of its own, so the app
+    // shrinks the picture to the panel's edges.
+    const sceneWidth = Math.max(180, ((e.props.bodyColumns || 45) + 1) * CELL_PX)
     const bar = (
       <Box flexDirection="column" gap="xs">
         <Box justifyContent="space-between" gap="sm">
@@ -780,7 +782,7 @@ export const register: Register = on => {
         <Text weight="bold" size="heading" wrap="truncate-end">
           {title}
         </Text>
-        {current !== null && <Svg source={hike(current, list, width, drawnAt)} alt={hikeAlt(current)} width={width} height={SCENE} />}
+        {current !== null && <Svg source={hike(current, list, sceneWidth, drawnAt)} alt={hikeAlt(current)} />}
         <Box gap="sm" flexShrink={0}>
           {tile('Cost', sums.cost)}
           {tile('Helper tokens', sums.tokens)}
