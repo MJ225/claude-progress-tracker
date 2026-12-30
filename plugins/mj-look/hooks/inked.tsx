@@ -1,0 +1,94 @@
+// Words with their marks, as a reply writes them: bold, links and code, the code in the skin's colour or in red.
+import type { RenderElement } from 'claude-code'
+
+import type { Kit, Look } from './draw'
+import { isPlain, withFullLinks } from './marks'
+import { spansOf } from './reply'
+
+const COLOR = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi
+
+/** The colour codes a text names, four at most. `#123` may be a ticket's number, so three digits alone don't count. */
+export const coloursIn = (text: string) =>
+  [...new Set(text.match(COLOR) ?? [])].filter(code => !/^#\d{3}$/.test(code)).slice(0, 4)
+
+export const codeColor = ({ paint, prefs }: Look) => (prefs.code === 'red' ? paint.error : prefs.code === 'skin' ? paint.accent : undefined)
+
+export function inked(kit: Kit, look: Look, text: string, isOnFill = false): (string | RenderElement)[] {
+  const { Link, Text } = kit
+  const color = isOnFill ? undefined : codeColor(look)
+  return spansOf(text).map(({ text: words, href, isBold, isItalic, isCode, isStruck }) => {
+    const styled = isBold || isItalic || isCode || isStruck
+      ? <Text {...(isBold ? { weight: 'bold' as const } : {})} {...(isItalic ? { italic: true } : {})} {...(isCode ? { mono: true, ...(color ? { color } : {}) } : {})} {...(isStruck ? { strikethrough: true } : {})}>{words}</Text>
+      : words
+    return href === undefined ? styled : <Link href={href}>{styled}</Link>
+  })
+}
+
+/** A file, a folder or an address: in the app's own text a click opens it, so such words stay the app's. */
+const OPENS = /[/\\~]|\.[a-z]\w{0,5}(:\d+)?$/i
+const CODE = /(`+)([^`\n]+?)\1(?!`)/g
+const BLOCK = /^\s*(#{1,6}\s|>|\||[-*_]{3,}\s*$|```|~~~|<|\[[^\]]+\]:)|\n\s*([-=]{2,}\s*$|\||>|#{1,6}\s|```|~~~)/m
+const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(\S.*)$/
+
+type Line = { deep: number; mark: string; text: string }
+export type Passage = { kind: 'text'; text: string } | { kind: 'list'; lines: Line[] } | { kind: 'app'; text: string }
+
+/** Whether there is code here to colour, and nothing that only the app's own text can do. */
+export const hasPlainCode = (text: string) => {
+  const codes = [...text.matchAll(CODE)].map(found => found[2]!.trim())
+  return codes.length > 0 && !codes.some(code => OPENS.test(code))
+}
+
+/** Points numbered on from the first of each list, as `1.` before every one of them means too. */
+function numbered(lines: Line[]): Line[] {
+  const counts: (number | undefined)[] = []
+  return lines.map(line => {
+    counts.length = Math.min(counts.length, line.deep + 1)
+    const [, first, sign] = /^(\d+)(.)$/.exec(line.mark) ?? []
+    const count = first === undefined ? undefined : (counts[line.deep] ?? Number(first) - 1) + 1
+    counts[line.deep] = count
+    return { ...line, mark: count === undefined ? '•' : `${count}${sign}` }
+  })
+}
+
+/** Words cut at empty lines: the passages with code to colour that are plain sentences or a plain list, and the rest. */
+export function passagesOf(text: string): Passage[] {
+  // Inside a fence an empty line ends nothing, and numbered points may go on after one.
+  if (/^\s*(```|~~~)/m.test(text)) return [{ kind: 'app', text }]
+  const found: Passage[] = []
+  for (const block of text.split(/\n{2,}/)) {
+    const last = found.at(-1)
+    const lines = block.split('\n')
+    const items = lines.map(line => ITEM.exec(line))
+    const isOwn = hasPlainCode(block) && isPlain(block) && !BLOCK.test(block) && !/ {2}$|\\$/m.test(block)
+    const isList = isOwn && items.every(item => item !== null) && !/^\s*[-*+]\s+\[[ xX]\]/m.test(block)
+    const isText = isOwn && items.every(item => item === null) && !/^\s/.test(block)
+    // A list that goes on over an empty line is one list.
+    const isLoose = (last?.kind === 'app' && /(^|\n)\s*([-*+]|\d+[.)])\s[^\n]*$/.test(last.text)) && (items[0] !== null || /^\s/.test(block))
+    if (isList && !isLoose) found.push({ kind: 'list', lines: numbered(items.map(item => ({ deep: Math.min(5, Math.floor(item![1]!.length / 2)), mark: item![2]!, text: item![3]! }))) })
+    else if (isText && !isLoose) found.push({ kind: 'text', text: lines.join(' ') })
+    else if (last?.kind === 'app') last.text += `\n\n${block}`
+    else found.push({ kind: 'app', text: block })
+  }
+  // Two lists in a row were one with room between its points, and set-in words after a list belong to its last point.
+  const goesOn = (one: Passage) => one.kind === 'list' || (one.kind === 'app' && /^\s/.test(one.text))
+  for (let at = 1; at < found.length; at += 1) if (found[at - 1]!.kind === 'list' && goesOn(found[at]!)) return [{ kind: 'app', text }]
+  return found
+}
+
+export function passage(kit: Kit, look: Look, one: Passage): RenderElement {
+  const { Box, Markdown, Text } = kit
+  if (one.kind === 'app') return <Markdown text={withFullLinks(one.text, look.root)} />
+  const words = (text: string) => <Text color={look.paint.text} mono={look.isMono}>{inked(kit, look, text)}</Text>
+  if (one.kind === 'text') return words(one.text)
+  return (
+    <Box flexDirection="column" gap={0.4}>
+      {one.lines.map(({ deep, mark, text }) => (
+        <Box gap={0.8} paddingLeft={1 + deep * 2}>
+          <Box flexShrink={0} minWidth={1.4} justifyContent="flex-end"><Text color={look.paint.quiet} mono={look.isMono}>{mark}</Text></Box>
+          <Box flexGrow={1} flexShrink={1} minWidth={0}>{words(text)}</Box>
+        </Box>
+      ))}
+    </Box>
+  )
+}
