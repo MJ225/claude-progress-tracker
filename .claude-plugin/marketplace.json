@@ -5,6 +5,7 @@
   "plugins": [
     { "name": "progress-tracker", "source": "./plugins/progress-tracker", "description": "A one-line progress bar above the message box, and a side panel with every step and helper, its time and rough cost." },
     { "name": "mj-next", "source": "./plugins/mj-next", "description": "Drafts your next message: a short list above the message box, ready to click, edit and send." },
-    { "name": "mj-look", "source": "./plugins/mj-look", "description": "Dresses the Claude desktop app in Daybreak, Tokyo Bright or a skin of your own, and draws charts and formulas." }
-  ]
+    { "name": "skin", "source": "./plugins/skin", "description": "Dresses the Claude desktop app in Daybreak, Tokyo Bright or a skin of your own, and draws charts and formulas." }
+  ],
+  "renames": { "mj-look": "skin" }
 }

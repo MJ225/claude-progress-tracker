@@ -86,7 +86,7 @@ export type Here = { root: string; skin: string | null }
 
 declare module 'claude-code' {
   interface PluginState {
-    'mj-look': {
+    'skin': {
       prefs: Shaped<Prefs>
       room: Shaped<Room>
       usage: Shaped<Usage>

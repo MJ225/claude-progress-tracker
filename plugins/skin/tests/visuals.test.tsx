@@ -179,14 +179,14 @@ describe('skins of one\'s own', () => {
     await begin($, app)
     expect(app.tools).toContain('make_skin')
     const before = app.themes.length
-    const answer = await $.tool.run({ tool: 'mcp__mj-look__make_skin', tool_use_id: 'm', ...MOSS } as never)
+    const answer = await $.tool.run({ tool: 'mcp__skin__make_skin', tool_use_id: 'm', ...MOSS } as never)
     expect(JSON.stringify(answer)).toContain('Quiet Moss')
     expect(app.themes.length).toBeGreaterThan(before)
     expect((app.store.get('skins') as { name: string }[]).map(skin => skin.name)).toEqual(['Quiet Moss'])
     expect(wordsOf(await drawn($, pane()))).toContain('Quiet Moss')
     expect((await drawn($, message('| a |\n| --- |\n| b |'))).type).not.toBe('engine')
     // The same name again takes its place.
-    await $.tool.run({ tool: 'mcp__mj-look__make_skin', tool_use_id: 'n', ...MOSS, light: { ...MOSS.light, accent: '#7a4a12' } } as never)
+    await $.tool.run({ tool: 'mcp__skin__make_skin', tool_use_id: 'n', ...MOSS, light: { ...MOSS.light, accent: '#7a4a12' } } as never)
     expect(app.store.get('skins')).toHaveLength(1)
   })
 

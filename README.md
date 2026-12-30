@@ -6,7 +6,7 @@ Mods for Claude Code, made by MJ. Each one lives in its own folder and has its o
 | --- | --- |
 | [Progress tracker](plugins/progress-tracker) | A progress bar above the message box and a side panel: steps, helpers, time left and cost |
 | [Next Action](plugins/mj-next) | Suggests the next steps to ask your AI: a short list above the message box, ready to click, edit and send |
-| [MJ Look](plugins/mj-look) | Two skins for the Claude desktop app on a Mac, tidy cards for what Claude does and writes, and charts and formulas drawn as pictures |
+| [Skin](plugins/skin) | Two skins for the Claude desktop app on a Mac, tidy cards for what Claude does and writes, and charts and formulas drawn as pictures |
 
 **Progress tracker**
 
@@ -32,11 +32,11 @@ Suggests the next steps to ask your AI. When Claude finishes, up to three appear
 
 The suggestions come from your chat, so they change with every reply. Each list usually takes one short extra request to Claude, which counts towards your plan. [How it works, what it costs and its settings](plugins/mj-next)
 
-**MJ Look**
+**Skin**
 
 Dresses the Code tab of the Claude desktop app in a skin, Daybreak or Tokyo Bright, each light and dark. When Claude writes a chart, you see the drawing:
 
-![Charts in both skins: a pie and a journey in Daybreak, light, and bars with a line and a pie in Tokyo Bright, dark](images/mj-look-charts.png)
+![Charts in both skins: a pie and a journey in Daybreak, light, and bars with a line and a pie in Tokyo Bright, dark](images/skin-charts.png)
 
 *The charts are drawn by the mod's own code and set on a plain page. This isn't a screenshot, and the content is made up.*
 
@@ -44,7 +44,7 @@ Dresses the Code tab of the Claude desktop app in a skin, Daybreak or Tokyo Brig
 - **Make your own** with `/look new a calm forest at dusk`. It counts towards your plan, like any message.
 - **See your usage** in a line above the message box: this chat's memory, your 5-hour limit and your week.
 
-It is made for the desktop app on a Mac and hasn't been tried anywhere else. Terminals look as before. [Everything it does and its limits](plugins/mj-look)
+It is made for the desktop app on a Mac and hasn't been tried anywhere else. Terminals look as before. [Everything it does and its limits](plugins/skin)
 
 ## Install
 
@@ -68,13 +68,13 @@ Next Action:
 claude plugin install mj-next@mj-mods
 ```
 
-MJ Look:
+Skin:
 
 ```bash
-claude plugin install mj-look@mj-mods
+claude plugin install skin@mj-mods
 ```
 
-Start a new chat to see it. For MJ Look, restart Claude first.
+Start a new chat to see it. For Skin, restart Claude first.
 
 Mods run with your own permissions, like any program you install. Read the code first if you don't know where it came from.
 
@@ -89,7 +89,8 @@ claude plugin marketplace remove mj-progress-tracker
 
 ## What changed
 
-**MJ Look**
+**Skin**
+- **0.3.5:** renamed from MJ Look to Skin. If you installed it under the old name, run `claude plugin marketplace update mj-mods`, then the install step above. Settings you changed in it may start afresh.
 - **0.3.4:** first public version.
 
 **Next Action**

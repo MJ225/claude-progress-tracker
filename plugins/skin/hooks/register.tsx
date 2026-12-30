@@ -38,23 +38,23 @@ const LONGEST_CHANGE = 100_000
 /** Letters of changes kept at a time. Older ones are shown from what their input asked for. */
 const CHANGES_KEPT = 2_000_000
 
-const prefsNow = atom({ plugin: 'mj-look', key: 'prefs' } as const, DEFAULTS, { shape: 'prefs-3' })
-const roomNow = atom({ plugin: 'mj-look', key: 'room' } as const, FIRST_ROOM, { shape: 'room-1' })
-const usageNow = atom({ plugin: 'mj-look', key: 'usage' } as const, {}, { shape: 'usage-1' })
-const minuteNow = atom({ plugin: 'mj-look', key: 'now' } as const, 0)
-const panelNow = atom({ plugin: 'mj-look', key: 'panel' } as const, { group: GROUPS[0]!.id, page: 0, role: 'accent' } as Panel, { shape: 'panel-2' })
+const prefsNow = atom({ plugin: 'skin', key: 'prefs' } as const, DEFAULTS, { shape: 'prefs-3' })
+const roomNow = atom({ plugin: 'skin', key: 'room' } as const, FIRST_ROOM, { shape: 'room-1' })
+const usageNow = atom({ plugin: 'skin', key: 'usage' } as const, {}, { shape: 'usage-1' })
+const minuteNow = atom({ plugin: 'skin', key: 'now' } as const, 0)
+const panelNow = atom({ plugin: 'skin', key: 'panel' } as const, { group: GROUPS[0]!.id, page: 0, role: 'accent' } as Panel, { shape: 'panel-2' })
 
-const ownNow = atom({ plugin: 'mj-look', key: 'own' } as const, [] as OwnSkin[], { shape: 'own-1' })
-const hereNow = atom({ plugin: 'mj-look', key: 'here' } as const, { root: '', skin: null } as Here, { shape: 'here-1' })
+const ownNow = atom({ plugin: 'skin', key: 'own' } as const, [] as OwnSkin[], { shape: 'own-1' })
+const hereNow = atom({ plugin: 'skin', key: 'here' } as const, { root: '', skin: null } as Here, { shape: 'here-1' })
 
 /** Whether the usage strip was opened or hidden in this chat. */
-const stripNow = atom({ plugin: 'mj-look', key: 'strip' } as const, null)
+const stripNow = atom({ plugin: 'skin', key: 'strip' } as const, null)
 
 /** The folder this chat has been in all along. */
-const homeNow = atom({ plugin: 'mj-look', key: 'home' } as const, null)
+const homeNow = atom({ plugin: 'skin', key: 'home' } as const, null)
 
 /** Whether Claude is at work on an answer. */
-const answeringNow = atom({ plugin: 'mj-look', key: 'answering' } as const, false)
+const answeringNow = atom({ plugin: 'skin', key: 'answering' } as const, false)
 
 let hasBegun = false
 /** Whether the mod has been there since this chat began, and no link to a file was written before the chat's folder was noted. Undefined while nobody has said. */
@@ -371,11 +371,11 @@ async function settle($: EngineInterface) {
 
 /** How long a call ran and what became of its file. */
 async function ranOf($: EngineInterface, id: string) {
-  return read($, atom({ plugin: 'mj-look', key: 'ran', id } as const, null))
+  return read($, atom({ plugin: 'skin', key: 'ran', id } as const, null))
 }
 
 async function note($: EngineInterface, id: string, ran: Ran) {
-  await update($, atom({ plugin: 'mj-look', key: 'ran', id } as const, null), () => ran)
+  await update($, atom({ plugin: 'skin', key: 'ran', id } as const, null), () => ran)
 }
 
 /** Notes who drew a row. A result drawn before that, or told otherwise, is drawn again; a drawing may not write, so a moment later. */
@@ -383,13 +383,13 @@ function drewRow($: EngineInterface, id: string, by: 'card' | 'app') {
   drawnBy.set(id, by)
   if (!toldOf.has(id) || toldOf.get(id) === by) return
   $.clock.after(0, async () => {
-    if (toldOf.get(id) !== drawnBy.get(id)) await update($, atom({ plugin: 'mj-look', key: 'swaps', id } as const, 0), count => count + 1)
+    if (toldOf.get(id) !== drawnBy.get(id)) await update($, atom({ plugin: 'skin', key: 'swaps', id } as const, 0), count => count + 1)
   })
 }
 
 async function whoDrew($: EngineInterface, id: string) {
   // Read so that a change of hands draws the result again.
-  await read($, atom({ plugin: 'mj-look', key: 'swaps', id } as const, 0))
+  await read($, atom({ plugin: 'skin', key: 'swaps', id } as const, 0))
   toldOf.set(id, drawnBy.get(id))
   return drawnBy.get(id)
 }
@@ -597,7 +597,7 @@ export const register: Register = on => {
       return { text: isCopied ? `${what} is copied.` : text === '' ? `There is no ${command === 'copy-code' ? 'code in the last answer' : 'reply yet'}.` : 'That did not copy.', isTextDisplayOnly: true as const }
     })
 
-  on('tool.run', { tool: 'mcp__mj-look__make_skin' }, async ($, e) => {
+  on('tool.run', { tool: 'mcp__skin__make_skin' }, async ($, e) => {
     const built = builtFrom(e as unknown as Record<string, unknown>, await newId($))
     if ('wrong' in built) return { deny: built.wrong }
     const { skin } = built

@@ -99,7 +99,7 @@ export function world(on: On, given: Record<string, unknown> = {}) {
   on('fs.stat', (_, e) => ({ value: { version: seen.files[(e as unknown as { path: string }).path]?.length } }) as never)
   on('tool.register', (_, e) => {
     seen.tools.push(e.name)
-    return { value: { tool: `mcp__mj-look__${e.name}` } } as never
+    return { value: { tool: `mcp__skin__${e.name}` } } as never
   })
   on('prompt.submit', (_, e) => {
     seen.asked.push(e.text)
@@ -177,7 +177,7 @@ export async function begin($: Engine, app: ReturnType<typeof world>) {
 }
 
 export const mountOf = (component: RenderComponent, props: Record<string, unknown>, requestId = 'one') =>
-  ({ plugin: 'mj-look', component, surface: 'desktop', requestId, props }) as never
+  ({ plugin: 'skin', component, surface: 'desktop', requestId, props }) as never
 
 export const call = (tool: string, input: unknown, output: unknown, over: Record<string, unknown> = {}) => ({
   tool_use_id: 'c1', tool, input, output, isRunning: false, isErrored: false, isInterrupted: false, ...over,

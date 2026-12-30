@@ -50,7 +50,7 @@ async function movers($: EngineInterface, look: Look, parts: readonly Part[], id
   for (const [at, part] of parts.entries()) {
     if (part.kind !== 'chart') continue
     const id = ids[at]!
-    const isDone = await read($, atom({ plugin: 'mj-look', key: 'risen', id } as const, false))
+    const isDone = await read($, atom({ plugin: 'skin', key: 'risen', id } as const, false))
     if (isDone) continue
     if (!rising.has(id)) {
       if (!isAnswering) continue
@@ -58,7 +58,7 @@ async function movers($: EngineInterface, look: Look, parts: readonly Part[], id
       rising.set(id, { isOn })
       if (isOn) $.clock.after(RISE_MS, async () => {
         rising.set(id, { isOn: false })
-        await update($, atom({ plugin: 'mj-look', key: 'risen', id } as const, false), () => true)
+        await update($, atom({ plugin: 'skin', key: 'risen', id } as const, false), () => true)
       })
     }
     if (rising.get(id)!.isOn) found.add(id)

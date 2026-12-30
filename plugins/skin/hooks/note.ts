@@ -2,7 +2,7 @@
 import type { Prefs } from '../types'
 
 export const CHART_NOTE = {
-  id: 'mj-look:charts',
+  id: 'skin:charts',
   scope: 'session' as const,
   text:
     'A `mermaid` block in your reply is drawn as a picture here. Add one unasked, beside your words, for steps that branch, dates in a row, amounts to weigh or parts that fit together. ' +

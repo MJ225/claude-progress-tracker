@@ -1,4 +1,4 @@
-# MJ Look
+# Skin
 
 Dresses the Code tab of the Claude desktop app. There are two skins, Daybreak and Tokyo Bright, each in a light and a dark version. The app's own light or dark setting picks which you see.
 
@@ -13,7 +13,7 @@ claude plugin marketplace add MJ225/my-claude-mods
 ```
 
 ```bash
-claude plugin install mj-look@mj-mods
+claude plugin install skin@mj-mods
 ```
 
 Then restart Claude and start a new chat.
@@ -74,6 +74,7 @@ So that Claude thinks of charts, it is told in a few lines, once per chat, which
 
 ## What changed
 
+- **0.3.5** Renamed from MJ Look to Skin. Settings you changed under the old name may start afresh.
 - **0.3.4** The first public version. Pies are whole discs with the total under the list, and a journey shows each score as blocks. The figures a command prints are tiles. A link to anything that could start a program is plain text, and one that leads out of the chat's folder shows its path. Gothic, script and double-struck small letters are drawn.
 - **0.3.3** How to install it, and this list.
 - **0.3.2** A command's card says in words what it does. The command itself is inside.
