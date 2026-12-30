@@ -6,6 +6,16 @@ Mods for Claude Code, made by MJ. Each one lives in its own folder and has its o
 | --- | --- |
 | [Progress tracker](plugins/progress-tracker) | A progress bar above the message box and a side panel: steps, helpers, time left and cost |
 
+**Progress tracker**
+
+The bar, above the message box:
+
+![The progress bar: the step at work, three green blocks and an amber one, 75%, under a minute left](images/progress-tracker-bar.png)
+
+The side panel:
+
+<img src="images/progress-tracker-panel.png" width="480" alt="The side panel: a hike picture with a stop for each step, the cost, tokens and time, four steps and one helper at work">
+
 ## Install
 
 You need Claude Code 2.1.287 or later. In a terminal, add this repo once:
