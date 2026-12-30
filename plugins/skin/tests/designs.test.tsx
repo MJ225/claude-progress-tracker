@@ -2,7 +2,8 @@ import { describe, expect, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
 import { contrast } from '../hooks/color'
-import { passagesOf } from '../hooks/inked'
+import { passagesOf, settled } from '../hooks/inked'
+import { wordsOf as plainOf } from '../hooks/reply'
 import { asSkin, tinted } from '../hooks/own'
 import { asPrefs } from '../hooks/prefs'
 import { appTheme, designOf, paintOf, SKINS } from '../hooks/skins'
@@ -171,6 +172,37 @@ describe('lists with coloured points', () => {
     expect(linesOf('- a\n- b\n- ')).toEqual(['0 a', '0 b'])
     expect(linesOf('- a\n\t- b\n  - c')).toEqual(['0 a', '1 b', '1 c'])
   })
+  test('one right under a line of text, with room between its points, or with links', () => {
+    expect(passagesOf('Next:\n- a\n- b', true)).toEqual([{ kind: 'app', text: 'Next:' }, { kind: 'list', lines: [{ deep: 0, mark: '•', text: 'a' }, { deep: 0, mark: '•', text: 'b' }] }])
+    expect(linesOf('Set `x` first:\n- a\n- b')).toEqual(['text', '0 a', '0 b'])
+    expect(linesOf('### Next\n- a\n\nMore.\n\n- b')).toEqual(['app', '0 a', 'app', '0 b'])
+    expect(linesOf('Text.\n\n- a\n\n- b\n  - c\n\n- d\n\nEnd.')).toEqual(['app', '0 a', '0 b', '1 c', '0 d', 'app'])
+    expect(linesOf('- See [the guide](https://example.com/a_b)\n- b')).toEqual(['0 See [the guide](https://example.com/a_b)', '0 b'])
+  })
+  test('what only the app draws right stays whole, and takes no other list with it', () => {
+    for (const text of ['- a\n\n  More of a.\n\n- b', '- [x] a\n- [ ] b', '- See [a](src/a.ts)\n- b', '- Open `src/a.ts`\n- b', '1. a\n2. b', 'Born in\n1985. Then', '- a\nand on'])
+      expect(passagesOf(text, true)).toEqual([{ kind: 'app', text }])
+    expect(linesOf('- a\n\n  More of a.\n\nThen:\n\n- b')).toEqual(['app', '0 b'])
+  })
+  test('marks that are still being typed are never seen', () => {
+    const full = '- **Name**: set *this* in `code` or [the guide](https://example.com/a)\n- **Two** words'
+    for (let end = 5; end <= full.length; end += 1) {
+      const found = passagesOf(full.slice(0, end), true)
+      expect(`${full.slice(0, end)} | ${found.map(one => one.kind)}`).toBe(`${full.slice(0, end)} | list`)
+      const seen = found.flatMap(one => (one.kind === 'list' ? one.lines.map(line => plainOf(line.text)) : [])).join('')
+      // An address in brackets is only sure to be one once its round bracket is there.
+      expect(`${full.slice(0, end)} | ${/[*`]|\]\(/.test(seen)}`).toBe(`${full.slice(0, end)} | false`)
+    }
+    for (const text of ['- 2 * 3', '- 2*3', '- a ** b', '- see [1]', '- **a** b', 'x']) expect(settled(text)).toBe(text)
+  })
+  test('the dots are drawn, and a web link still opens', async ($, on) => {
+    const app = world(on, { prefs: { skin: 'sea-chart' } })
+    await begin($, app)
+    const tree = await drawn($, message('Next:\n- **Restock** the shelf\n\n- See [the guide](https://example.com/a)', 'dots') as never)
+    expect(partsOf(tree).filter(part => part.type === 'Svg')).toHaveLength(2)
+    expect(partsOf(tree).find(part => part.type === 'Link')?.props.href).toBe('https://example.com/a')
+    expect(wordsOf(tree)).toContain('Restock')
+  })
 })
 
 describe('numbers in a table', () => {
@@ -185,12 +217,48 @@ describe('numbers in a table', () => {
   test('good and bad are said only where it is plain', () => {
     const right = { align: 'right', wantsZero: false } as never
     const zero = { align: 'right', wantsZero: true } as never
-    expect([moodOf('Change', right, '+18%'), moodOf('Change', right, '−7%'), moodOf('Change', right, '0%'), moodOf('Change', right, '12')]).toEqual(['good', 'wrong', undefined, undefined])
-    expect([moodOf('Cost change', right, '+18%'), moodOf('Latency', right, '−7%')]).toEqual([undefined, undefined])
-    for (const [title, column, cell, about] of [['Crash-free users', zero, '99.8%', '1.2'], ['Bugs fixed', zero, '14', '1.2'], ['Error code', zero, '404', 'x'], ['Change', right, '+2%', 'Churn'], ['Change', right, '-1%', 'Crash rate'], ['Change', right, '+50%', 'CPI'], ['Change', right, '-50%', 'Load time']] as const)
-      expect(`${title} ${about} ${moodOf(title, column, cell, about)}`).toBe(`${title} ${about} undefined`)
-    expect(moodOf('Change', right, '+18%', 'Revenue')).toBe('good')
-    expect([moodOf('Failed', zero, '0'), moodOf('Failed', zero, '3')]).toEqual(['good', 'wrong'])
+    const mood = (title: string, cell: string, about = 'x') => moodOf(title, /error|fail|bug|crash|issue/i.test(title) ? zero : right, cell, about)
+    for (const [title, cell] of [['Revenue change', '+18%'], ['Orders', '+40'], ['Latency', '−25 ms'], ['Load time', '-0.4 s'], ['Cost change', '−$5'], ['Costs', '−12%'], ['Errors', '−3'], ['Failed', '0'], ['Churn', '-2%']] as const)
+      expect(`${title} ${cell} ${mood(title, cell)}`).toBe(`${title} ${cell} good`)
+    for (const [title, cell] of [['Revenue', '−7%'], ['Δ latency', '+10 ms'], ['Cost change', '+$5'], ['Failed', '3'], ['Errors', '+2'], ['Churn', '+2%']] as const)
+      expect(`${title} ${cell} ${mood(title, cell)}`).toBe(`${title} ${cell} wrong`)
+    // The sign alone, a name that can be read two ways, and numbers that are no change at all.
+    for (const [title, cell] of [
+      ['Δ', '−25 ms'], ['Δ', '+10 ms'], ['Change', '+18%'], ['Change', '−7%'], ['UTC offset', '+5:30'], ['UTC offset', '+9'], ['UTC', '−5'], ['Time zone', '+1'], ['Value', '−5'], ['Temperature', '-5'], ['', '−5'],
+      ['Balance', '−$40'], ['Cost', '−$500'], ['Revenue', '412'], ['Latency', '25 ms'], ['Revenue', '+0%'], ['Errors', '0 ms'], ['Errors', '<5'], ['Crash-free users', '99.8%'], ['Bugs fixed', '14'], ['Error code', '404'],
+      ['Users lost', '+3'], ['Cost per order', '+3%'], ['Revenue / cost', '+3%'], ['Size', '+4%'], ['Ad spend', '+4%'],
+    ] as const) expect(`${title} ${cell} ${mood(title, cell)}`).toBe(`${title} ${cell} undefined`)
+    expect(mood('Growth', '+2%', 'Churn')).toBeUndefined()
+  })
+  test('one word that is not known leaves a column plain, since it may turn the others round', () => {
+    const titles = ['Cost savings', 'Cost reduction', 'Cost efficiency', 'Churn reduction', 'Latency improvement', 'Load time saved', 'Downtime reduction', 'Revenue loss', 'Revenue decline', 'Revenue at risk', 'Uptime drop', 'Accuracy loss', 'Returned orders', 'Sales shortfall', 'Error budget', 'Error budget left', 'Error reduction', 'Errors handled', 'Failed logins blocked', 'Page time', 'Tax refund', 'Refunds received']
+    const moodIn = (title: string, cell: string) => {
+      const one = table(['Name', title], ['x', cell])
+      return moodOf(title, columnsOf(one)[1]!, cell, 'x')
+    }
+    for (const title of titles) for (const cell of ['+12%', '−12%', '12%', '12']) expect(`${title} ${cell} ${moodIn(title, cell)}`).toBe(`${title} ${cell} undefined`)
+    for (const [title, up, down, bare] of [
+      ['Revenue', 'good', 'wrong', undefined], ['Orders', 'good', 'wrong', undefined], ['Revenue change', 'good', 'wrong', undefined], ['Revenue vs last month', 'good', 'wrong', undefined], ['Total orders (YoY)', 'good', 'wrong', undefined],
+      ['Errors', 'wrong', 'good', 'wrong'], ['Average error rate', 'wrong', 'good', 'wrong'], ['Latency', 'wrong', 'good', undefined], ['Δ latency', 'wrong', 'good', undefined], ['Latency p95 (ms)', 'wrong', 'good', undefined],
+    ] as const) expect([title, moodIn(title, '+12%'), moodIn(title, '−12%'), moodIn(title, '12')]).toEqual([title, up, down, bare])
+  })
+  test('a column that only has signs is drawn plain', async ($, on) => {
+    const app = world(on, { prefs: { skin: 'lanternfish' } })
+    await begin($, app)
+    const paint = paintOf(SKINS.find(skin => skin.id === 'lanternfish')!, 'dark')
+    const colors = async (title: string) => textsOf(await drawn($, message(`| Page | ${title} |\n| --- | --- |\n| Home | −25 ms |\n| Search | +10 ms |`, title) as never), []).filter(one => one.words.includes(' ms')).map(one => one.color)
+    expect(await colors('Δ')).toEqual([paint.text, paint.text])
+    expect(new Set(await colors('Latency')).size).toBe(2)
+  })
+  test('the name of a row can leave its number plain', () => {
+    const moodIn = (title: string, about: string, cell: string) => {
+      const one = table(['Name', title], [about, cell])
+      return moodOf(title, columnsOf(one)[1]!, cell, about)
+    }
+    for (const title of ['Growth', 'YoY growth', 'Growth rate']) for (const about of ['Debt', 'Support tickets', 'CAC', 'Ad spend', 'Returns', 'Shop']) expect(`${title} ${about} ${moodIn(title, about, '+12%')}`).toBe(`${title} ${about} undefined`)
+    for (const about of ['Debt', 'Support tickets', 'CAC', 'Ad spend', 'Returns']) expect(`${about} ${moodIn('Revenue change', about, '+12%')}`).toBe(`${about} undefined`)
+    expect(moodIn('Days since last crash', 'Shop', '45')).toBeUndefined()
+    expect(moodIn('Revenue growth', 'Shop', '+12%')).toBe('good')
   })
   test('one column of bars, none in a narrow or a huge table', () => {
     const one = table(['Name', 'Orders', 'Revenue'], ['Dress', '412', '$24,300'], ['Shirt', '103', '$15,200'])

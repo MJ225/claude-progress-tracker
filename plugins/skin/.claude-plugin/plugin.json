@@ -1,6 +1,6 @@
 {
   "name": "skin",
-  "version": "0.4.0",
+  "version": "0.4.3",
   "description": "Dresses the Claude desktop app in one of seven skins or one of your own, and draws charts and formulas.",
   "author": { "name": "MJ" },
   "license": "MIT",

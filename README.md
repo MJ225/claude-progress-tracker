@@ -54,7 +54,7 @@ It is made for the desktop app on a Mac and hasn't been tried anywhere else. Ter
 
 ## Install
 
-You need Claude Code 2.1.287 or later. In a terminal, add this repo once:
+You need Claude Code 2.1.287 or later, and 2.1.329 or later for Skin. In a terminal, add this repo once:
 
 ```bash
 claude plugin marketplace add MJ225/my-claude-mods
@@ -96,6 +96,7 @@ claude plugin marketplace remove mj-progress-tracker
 ## What changed
 
 **Skin**
+- **0.4.3:** a number in a table is green or red only where the name of its column makes clear which way is good. More lists get coloured dots. Skin needs Claude Code 2.1.329 or later.
 - **0.4.0:** five more skins: Sea Chart, High Tide, Greenhouse, Kingfisher and Lanternfish. Daybreak and Tokyo Bright are as they were.
 - **0.3.7:** the command is now `/skin` instead of `/look`. The top row of a table is a deep, calm blue, and pies of very large numbers are drawn.
 - **0.3.5:** renamed from MJ Look to Skin. If you installed it under the old name, run `claude plugin marketplace update mj-mods`, then the install step above. Settings you changed in it may start afresh.

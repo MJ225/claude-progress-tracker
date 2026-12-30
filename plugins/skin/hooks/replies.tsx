@@ -8,7 +8,7 @@ import type { Shown } from './cards'
 import { opened } from './open'
 import type { Acts, Kit, Look } from './draw'
 import { plainInWords } from './maths/display'
-import { passage, passagesOf } from './inked'
+import { passage, passagesOf, settled } from './inked'
 import { hasFileLink, withFullLinks } from './marks'
 import { beforeOpenCode, hasNamedLink, needsApp, partsOf, writtenOf } from './reply'
 import type { Part } from './reply'
@@ -77,7 +77,7 @@ export function cutOf(given: string, { prefs, paint }: Look, isWhole = false): C
   const parts = partsOf(text, { isWhole, tables: prefs.tables !== 'plain', extras: { charts: prefs.hasCharts, maths: prefs.hasMaths, alerts: prefs.hasAlerts, tasks: prefs.hasAlerts } }, given)
   if (parts) return { text, parts }
   // For the colour of a little code no link to a file is put at risk.
-  const hasOwnWords = !hasFileLink(text) && prefs.code !== 'app' && !needsApp(text) && passagesOf(text, !!paint.design).some(one => one.kind !== 'app')
+  const hasOwnWords = !hasFileLink(paint.design ? settled(text) : text) && prefs.code !== 'app' && !needsApp(text) && passagesOf(text, !!paint.design).some(one => one.kind !== 'app')
   return { text, parts: hasOwnWords ? [{ kind: 'words', text }] : null }
 }
 

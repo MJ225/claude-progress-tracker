@@ -53,13 +53,96 @@ function numbered(lines: Line[]): Line[] {
   })
 }
 
+const POINT = /^\s*(?:[-*+]|\d{1,9}[.)])\s+/
+
+/**
+ * The words with what has only begun at their end brought to a close: bold, code or a link being typed looks as it will
+ * once it is done, and a point without a word yet is left out.
+ */
+export function settled(text: string): string {
+  if (/^\s*(```|~~~)/m.test(text)) return text
+  const whole = text.replace(/\n\s*[-*+]?\s*$/, '')
+  const from = whole.lastIndexOf('\n') + 1
+  const start = POINT.exec(whole.slice(from))?.[0] ?? ''
+  const line = whole.slice(from + start.length)
+  const rest = closed(line)
+  if (rest === line) return whole
+  return rest.trim() === '' ? whole.slice(0, Math.max(0, from - 1)) : whole.slice(0, from) + start + rest
+}
+
+function closed(line: string): string {
+  /** The same line with nothing to find inside its code. */
+  const masked = (words: string) => words.replace(/(`+)(.+?)\1(?!`)/g, code => 'x'.repeat(code.length))
+  const ticks = /`+/.exec(masked(line))
+  if (ticks) return ticks.index + ticks[0].length === line.length ? line.slice(0, ticks.index) : line + ticks[0]
+  const link = /(?<![!\\])\[([^\][]*)(?:\]\([^()\s]*)?$/.exec(masked(line))
+  // A box to tick begins like a link.
+  if (link && /^[ xX]?$/.test(link[1]!)) return line.slice(0, link.index)
+  const words = link ? line.slice(0, link.index) + line.slice(link.index + 1, link.index + 1 + link[1]!.length) : line
+  const marks = masked(words)
+  if ((marks.match(/\*\*/g)?.length ?? 0) % 2 === 1) {
+    const inside = words.slice(marks.lastIndexOf('**') + 2)
+    if (inside === '') return words.slice(0, -2)
+    return /^\s/.test(inside) ? words : inside.endsWith('*') ? `${words}*` : `${words.trimEnd()}**`
+  }
+  const single = marks.replace(/\*\*/g, 'xx')
+  if ((single.match(/\*/g)?.length ?? 0) % 2 === 0) return words
+  const at = single.lastIndexOf('*')
+  if (/[^\s(]$/.test(words.slice(0, at)) || /^\s/.test(words.slice(at + 1))) return words
+  return at === words.length - 1 ? words.slice(0, at) : `${words.trimEnd()}*`
+}
+
+type Item = { inset: string; mark: string; text: string }
+/** `isInList`: points after an empty line go on with a list that it ends in. */
+type Chunk = { kind: Passage['kind']; raw: string; items: Item[]; isInList: boolean }
+
+const itemsOf = (lines: readonly string[]): (Item | undefined)[] => lines.map(line => ITEM.exec(line)).map(found => (found ? { inset: found[1]!, mark: found[2]!, text: found[3]! } : undefined))
+const opensNothing = (block: string) => ![...block.matchAll(CODE)].some(code => OPENS.test(code[2]!.trim()))
+const isOurs = (block: string) => isPlain(block) && !BLOCK.test(block) && !/ {2}$|\\$/m.test(block)
+
+/** What a run of lines without an empty one is: a list, sentences with code to colour, or the app's. */
+function chunkOf(raw: string): Chunk {
+  const items = itemsOf(raw.split('\n'))
+  const isList = items.every(item => item !== undefined) && isOurs(raw) && !/^\s*[-*+]\s+\[[ xX]\]/m.test(raw) && (hasPlainCode(raw) || (/^\s*[-*+]\s/.test(raw) && opensNothing(raw)))
+  if (isList) return { kind: 'list', raw, items: items as Item[], isInList: true }
+  return { kind: items.every(item => item === undefined) && hasPlainCode(raw) && isOurs(raw) && !/^\s/.test(raw) ? 'text' : 'app', raw, items: [], isInList: items.some(item => item !== undefined) }
+}
+
+/** The passages where the points of a list are to be coloured: a list may follow right on other words, and have room between its points. */
+function beadedOf(given: string): Passage[] {
+  const text = settled(given)
+  if (/^\s*(```|~~~)/m.test(text)) return [{ kind: 'app', text }]
+  const chunks: Chunk[] = []
+  const add = (one: Chunk, isAfterGap: boolean) => {
+    const last = chunks.at(-1)
+    const isSetIn = /^\s/.test(one.raw)
+    const goesOn = last?.isInList === true && (one.kind === 'list' || isSetIn)
+    const raw = `${last?.raw}${isAfterGap ? '\n\n' : '\n'}${one.raw}`
+    // Points after an empty line go on with the list. Words set in belong to its last point, which only the app draws.
+    if (last?.kind === 'list' && one.kind === 'list') Object.assign(last, { raw, items: [...last.items, ...one.items] })
+    else if ((last?.kind === 'list' && isSetIn) || (last?.kind === 'app' && (one.kind === 'app' || goesOn))) Object.assign(last, { kind: 'app', raw, items: [], isInList: goesOn || one.isInList })
+    else chunks.push(one)
+  }
+  for (const block of text.split(/\n{2,}/)) {
+    const lines = block.split('\n')
+    const at = itemsOf(lines).findIndex(item => item !== undefined)
+    const list = at > 0 && !/^\s/.test(block) && /^\s*([-*+]|1[.)])\s/.test(lines[at]!) ? chunkOf(lines.slice(at).join('\n')) : undefined
+    if (list?.kind === 'list') {
+      add(chunkOf(lines.slice(0, at).join('\n')), true)
+      add(list, false)
+    } else add(chunkOf(block), true)
+  }
+  return chunks.map(({ kind, raw, items }) => (kind === 'list'
+    ? { kind, lines: numbered(items.map(({ inset, mark, text: words }) => ({ deep: Math.min(5, Math.floor(inset.replace(/\t/g, '  ').length / 2)), mark, text: words }))) }
+    : { kind, text: kind === 'text' ? raw.split('\n').join(' ') : raw }))
+}
+
 /**
  * Words cut at empty lines: the passages with code to colour that are plain sentences or a plain list, and the rest.
  * With `hasBeads` a plain list of points is one of them without any code, since its points are to be coloured.
  */
 export function passagesOf(text: string, hasBeads = false): Passage[] {
-  // A point that has only just begun would hand the list to the app until its first word is there.
-  if (hasBeads) text = text.replace(/\n\s*[-*+]\s*$/, '')
+  if (hasBeads) return beadedOf(text)
   // Inside a fence an empty line ends nothing, and numbered points may go on after one.
   if (/^\s*(```|~~~)/m.test(text)) return [{ kind: 'app', text }]
   const found: Passage[] = []
@@ -67,13 +150,12 @@ export function passagesOf(text: string, hasBeads = false): Passage[] {
     const last = found.at(-1)
     const lines = block.split('\n')
     const items = lines.map(line => ITEM.exec(line))
-    const isPoints = hasBeads && /^\s*[-*+]\s/.test(block) && ![...block.matchAll(CODE)].some(code => OPENS.test(code[2]!.trim())) && !/\]\(/.test(block)
-    const isOwn = (hasPlainCode(block) || isPoints) && isPlain(block) && !BLOCK.test(block) && !/ {2}$|\\$/m.test(block)
+    const isOwn = hasPlainCode(block) && isOurs(block)
     const isList = isOwn && items.every(item => item !== null) && !/^\s*[-*+]\s+\[[ xX]\]/m.test(block)
     const isText = isOwn && items.every(item => item === null) && !/^\s/.test(block)
     // A list that goes on over an empty line is one list.
     const isLoose = (last?.kind === 'app' && /(^|\n)\s*([-*+]|\d+[.)])\s[^\n]*$/.test(last.text)) && (items[0] !== null || /^\s/.test(block))
-    if (isList && !isLoose) found.push({ kind: 'list', lines: numbered(items.map(item => ({ deep: Math.min(5, Math.floor((hasBeads ? item![1]!.replace(/\t/g, '  ') : item![1]!).length / 2)), mark: item![2]!, text: item![3]! }))) })
+    if (isList && !isLoose) found.push({ kind: 'list', lines: numbered(items.map(item => ({ deep: Math.min(5, Math.floor(item![1]!.length / 2)), mark: item![2]!, text: item![3]! }))) })
     else if (isText && !isLoose) found.push({ kind: 'text', text: lines.join(' ') })
     else if (last?.kind === 'app') last.text += `\n\n${block}`
     else found.push({ kind: 'app', text: block })

@@ -299,7 +299,7 @@ function shapedTable(kit: Kit, look: Look, design: Design, table: TablePart, col
     const depth = warm?.depth[line]
     const share = bar?.at === at ? bar.shares[line] : undefined
     const hasMark = mood !== undefined || depth !== undefined || bar?.at === at || (at === 0 && hues !== undefined)
-    if (!hasMark || hasFileLink(text)) return cell(kit, look, column, text, false, tight)
+    if (!hasMark || hasFileLink(text)) return cell(kit, look, { ...column, wantsZero: false }, text, false, tight)
     const color = mood === undefined ? paint.text : mood === 'good' ? paint.good : paint.error
     const pill = mood !== undefined && design.table === 'pills' ? mix(paint.card, color, 0.2) : undefined
     const ground = depth === undefined ? undefined : tint(warm!.place, depth)

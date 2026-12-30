@@ -97,18 +97,36 @@ export function amountsOf(table: TablePart, at: number): (number | undefined)[] 
 
 /** Things of which more is worse, or where nobody can say. */
 const UNSURE = /\b(costs?|prices?|spend(ing)?|spent|time|latency|churn|refund(s|ed)?|return(s|ed)?|debt|loss(es)?|bounces?|size|weight|age|wait(ing)?|delays?|duration|load(ing)?|memory|cp[acimv]|cac|expenses?|fees?|tax(es)?|complaints?|tickets?|drop-?offs?|uninstalls?|cancel(s|led|lations?)?|unsubscribe[sd]?|abandon(ed|ment)?|attrition|rank|position|risks?|incidents?|downtime)\b/i
-/** With one of these a word for bad news may mean the opposite, or a name. */
-const TURNED = /\b(free|fixed|closed|resolved|solved|avoided|prevented|caught|found|codes?|ids?|numbers?|names?)\b/i
+/** Things of which more is good, whoever asks. */
+const MORE_IS_GOOD = /\b(revenue|sales|orders|profits?|margins?|income|earnings|users|customers|subscribers|sign-?ups|conversions?|retention|downloads|installs|visits|visitors|traffic|uptime|accuracy|coverage)\b/i
+/** Things of which less is good. */
+const LESS_IS_GOOD = /\b(latency|churn(ed)?|downtime|refund(s|ed)?|cancel(s|led|lations?)|uninstalls?|complaints?|incidents?|drop-?offs?|bounce rate|(load(ing)?|response|build|wait(ing)?|render(ing)?) time)\b/i
+/** Of these too, but one written with a minus may just be money that went out. */
+const MONEY_OUT = /\b(costs?|expenses?)\b/i
+const IS_CHANGE = /[Δ∆±]|\b(changes?|delta|diff(erence)?|vs|versus|trend)\b/i
+/** Words that leave the meaning of the others as it is: how it is counted, over what time, in which unit. */
+const NEUTRAL = /[Δ∆±]|\b(changes?|changed|delta|diff(erence)?|vs|versus|trend|growth|rates?|totals?|overall|average|avg|mean|median|count|net|gross|new|active|in|of|the|this|last|previous|prior|days?|daily|today|yesterday|weeks?|weekly|months?|monthly|quarters?|quarterly|years?|yearly|annual|[dwmqy]o[dwmqy]|[wmqy]td|q[1-4]|(19|20)\d\d|p\d\d|ms|secs?|seconds?|mins?|minutes?|usd|eur|gbp|inr)\b/gi
+/** Whether each word of a name is one known here. A word that isn't may turn the others round, as in "revenue at risk". */
+const isAllKnown = (name: string) =>
+  !/[^\s\-–—()[\],.:%#$€£₹¥]/.test([LESS_IS_GOOD, MORE_IS_GOOD, BAD_NEWS, MONEY_OUT, NEUTRAL].reduce((rest, known) => rest.replace(new RegExp(known.source, 'gi'), ' '), name))
 
-/** Whether a number is good news or bad, where that is plain to see. `about` is what its row is about. */
+/**
+ * Whether a number is good news or bad. Only the name of its column can say so, and only where each of its words is
+ * known and it names a thing of which everybody wants more, or less. A plus or a minus alone says nothing. `about` is what the row is about.
+ */
 export function moodOf(title: string, column: Column, cell: string, about = ''): 'good' | 'wrong' | undefined {
-  const words = wordsOf(cell).trim()
-  const names = [title, about].map(wordsOf)
-  if (!isNumber(cell)) return undefined
-  if (names.some(name => TURNED.test(name))) return undefined
-  if (column.wantsZero) return isGoodZero(column, cell) || /^[−-]/.test(words) ? 'good' : 'wrong'
-  if (names.some(name => UNSURE.test(name) || BAD_NEWS.test(name))) return undefined
-  return /^\+\s*[$€£₹¥]?\s*0*[.,]?0*[1-9]/.test(words) ? 'good' : /^[−-]\s*[$€£₹¥]?\s*0*[.,]?0*[1-9]/.test(words) ? 'wrong' : undefined
+  const [words, name, row] = [wordsOf(cell).trim(), wordsOf(title), wordsOf(about)]
+  if (!isNumber(cell) || !isAllKnown(name)) return undefined
+  const isLess = (text: string) => BAD_NEWS.test(text) || LESS_IS_GOOD.test(text) || MONEY_OUT.test(text)
+  const [wantsMore, wantsLess] = [MORE_IS_GOOD.test(name), isLess(name)]
+  if (wantsMore === wantsLess) return undefined
+  const isNone = !/[1-9]/.test(words)
+  const sign = /^[~≈]?\s*[$€£₹¥]?\s*([+−-])/.exec(words)?.[1]
+  // A count of errors needs no sign: none is good, any other is not.
+  if (sign === undefined) return !column.wantsZero ? undefined : isGoodZero(column, cell) ? 'good' : isNone || /^[<>≤≥±]/.test(words) ? undefined : 'wrong'
+  if (isNone || UNSURE.test(row) || (wantsMore ? isLess(row) : MORE_IS_GOOD.test(row))) return undefined
+  if (MONEY_OUT.test(name) && !IS_CHANGE.test(name) && !words.endsWith('%')) return undefined
+  return (sign === '+') === wantsMore ? 'good' : 'wrong'
 }
 
 /** Letters a bar beside a number needs at the least. */

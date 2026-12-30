@@ -13,11 +13,13 @@ Made for the Claude desktop app on a Mac. It hasn't been tried anywhere else.
 - **Kingfisher**, light: blue and orange, with square colour blocks and a coloured edge on each card.
 - **Lanternfish**, dark: deep sea green with warm orange messages.
 
-The last five are for light or dark alone and stay that way whatever the app is set to. Each has letters of its own, five colours for charts, solid tiles for figures, coloured dots in lists, and small bars or tints for the amounts in a table. Where a table stands next to a chart about the same things, a dot by each name has its colour in the chart.
+The last five are for light or dark alone and stay that way whatever the app is set to. Greenhouse is set in the Mac's book letters. The other four use its plain letters, each skin at its own size. All five have five colours for charts, solid tiles for figures, coloured dots in plain lists, and small bars or tints for the amounts in a table. A number is green or red only where the name of its column says which way is good, such as revenue or errors. A list keeps the app's look if it is numbered, has boxes to tick, or names files you can click. Where a table stands next to a chart about the same things, a dot by each name has its colour in the chart.
 
 ## Install
 
-You need Claude Code 2.1.287 or later. In a terminal, run these two, one after the other:
+You need Claude Code 2.1.329 or later. This version was tested on 2.1.358 only. On an older one the five skins for light or dark alone may fall back to their colours, without their letters, message shapes or shaded pages.
+
+In a terminal, run these two, one after the other:
 
 ```bash
 claude plugin marketplace add MJ225/my-claude-mods
@@ -41,7 +43,7 @@ Type `/skin`. A panel opens beside the chat with all skins and every setting. Mo
 
 ## What it does
 
-**The window.** Page, sidebar, chat and code are in the skin's colours, and chats are set in even-width letters, or in the skin's own.
+**The window.** Page, sidebar, chat and code are in the skin's colours, and chats are set in even-width letters in Daybreak and Tokyo Bright. The other five have letters of their choice.
 
 **What Claude does.** Each file read, edit, command or search is a slim card that you open with its arrow. A command's card says in words what it does, and has the command itself inside. Look-ups that follow each other are bundled in one. A card that went wrong opens by itself.
 
@@ -85,6 +87,7 @@ So that Claude thinks of charts, it is told in a few lines, once per chat, which
 
 ## What changed
 
+- **0.4.3** A number in a table is green or red only where every word in the name of its column makes clear which way is good, and the name of its row doesn't cast doubt on it. Coloured dots also come in lists right under a line of text, lists with room between the points, and lists with web links. Bold words no longer show their asterisks while a list is being typed. The oldest version of Claude Code this needs is put right.
 - **0.4.0** Five more skins: Sea Chart, High Tide, Greenhouse, Kingfisher and Lanternfish. The panel shows all seven at once and says which are light and which are dark. Daybreak and Tokyo Bright are as they were.
 - **0.3.7** The command is `/skin`. The top row of a table is a deep, calm blue instead of a bright one. A pie of very large numbers is drawn.
 - **0.3.5** Renamed from MJ Look to Skin. Settings you changed under the old name may start afresh.
